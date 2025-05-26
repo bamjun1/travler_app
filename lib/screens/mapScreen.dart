@@ -1,0 +1,1236 @@
+import 'dart:async'; // Future.delayed를 위해 필요
+import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:app_for_traveler/models/place.dart'; // Place 모델 클래스 임포트
+import 'package:app_for_traveler/services/kakao_api_service.dart'; // Kakao API 서비스 임포트
+import 'package:geolocator/geolocator.dart'; // 위치 정보 임포트
+import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore 임포트
+import 'package:flutter_rating_bar/flutter_rating_bar.dart'; // 별점 표시 위젯 임포트
+import 'package:shared_preferences/shared_preferences.dart'; // 로컬 저장소 임포트
+import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // 다국어 지원 임포트
+import 'package:app_for_traveler/utils/app_localizations_extension.dart'; // AppLocalizations 확장 임포트 (아래에 코드 제공)
+
+// 지도 화면 StatefulWidget
+// 역할: Google Maps로 장소 표시, 사용자 장소 추가 및 리뷰 관리
+class MapScreen extends StatefulWidget {
+  final String currentUserId; // 현재 사용자 ID
+  final String? selectedPlaceId; // 선택된 장소 ID
+
+  const MapScreen({
+    super.key,
+    required this.currentUserId,
+    this.selectedPlaceId,
+  });
+
+  @override
+  _MapScreenState createState() => _MapScreenState();
+}
+
+// MapScreen 상태 관리 클래스
+// 역할: 지도 상태, 장소 데이터, 사용자 위치, 카테고리 필터 관리
+class _MapScreenState extends State<MapScreen> {
+  GoogleMapController? mapController;
+
+  // 장소 데이터 리스트 (내부 필터링 로직에 사용)
+  List<Place> _hospitals = [];
+  List<Place> _pharmacies = [];
+  List<Place> _policeStations = [];
+  List<Place> _atms = [];
+  List<Place> _banks = [];
+  List<Place> _currencyExchanges = [];
+  List<Place> _publicToilets = [];
+  List<Place> _lockers = [];
+  List<Place> _restrooms = []; // Note: You might have two lists for restrooms if they are separate from public toilets
+  List<Place> _chargingStations = [];
+  List<Place> _publicWifis = [];
+
+  bool _isLoading = true; // 로딩 상태
+  LatLng? _currentPosition; // 현재 위치
+  bool _locationPermissionGranted = false; // 위치 권한 상태
+  String? _currentUserNickname; // 사용자 닉네임
+
+  // 다국어 적용: 동기화 메시지 (build 메서드에서 AppLocalizations로 초기화)
+  String _syncProgressMessage = "";
+
+  bool _isMapReady = false; // 지도 준비 상태
+  String? _lastProcessedPlaceId; // 마지막 처리된 장소 ID
+  bool _isMapVisible = false; // 지도 표시 상태
+
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // 다국어 적용: 카테고리 필터링에 사용할 언어 독립적인 키 (내부 로직용)
+  final Map<String, bool> _categoryEnabled = {
+    'emergency_safety': true,
+    'finance_exchange': true,
+    'convenience_facilities': true,
+    'public_wifi': true,
+  };
+
+  // 다국어 적용: UI에 표시될 카테고리/서브카테고리 목록
+  // 이 리스트는 build 메서드에서 AppLocalizations를 사용하여 동적으로 구성됩니다.
+  late List<Map<String, String>> _placeCategoriesForUI;
+
+  // 마커 아이콘 정의
+  BitmapDescriptor? hospitalIcon;
+  BitmapDescriptor? pharmacyIcon;
+  BitmapDescriptor? policeIcon;
+  BitmapDescriptor? atmIcon;
+  BitmapDescriptor? bankIcon;
+  BitmapDescriptor? currencyExchangeIcon;
+  BitmapDescriptor? publicToiletIcon;
+  BitmapDescriptor? lockerFreeIcon;
+  BitmapDescriptor? lockerPaidIcon;
+  BitmapDescriptor? chargingStationIcon;
+  BitmapDescriptor? publicWifiIcon;
+
+  static const LatLng initialPosition = LatLng(37.5665, 126.9780); // 서울 시청 위치
+
+  // initState: 위젯 초기화, 데이터 초기화 시작
+  // initState: 위젯 초기화, 데이터 초기화 시작
+  // 역할: 초기 설정 및 데이터 로드
+  // 분류: 로직
+  @override
+  void initState() {
+    super.initState();
+    _isMapVisible = true;
+    _initializeData();
+  }
+
+  // didUpdateWidget: 위젯 업데이트 시 선택된 장소 처리
+  // 역할: 선택된 장소 ID 변경 시 지도 이동
+  // 분류: 로직
+  @override
+  void didUpdateWidget(MapScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedPlaceId != oldWidget.selectedPlaceId && widget.selectedPlaceId != null) {
+      if (_isMapReady && !_isLoading) {
+        _moveToSelectedPlace(widget.selectedPlaceId!);
+      }
+    }
+  }
+
+  // _initializeData: 마커 아이콘, 위치 권한, 닉네임, 데이터 초기화
+  // 역할: 초기 데이터 설정 및 로드
+  // 분류: 로직
+  Future<void> _initializeData() async {
+    await _setupMarkerIcons();
+    if (mounted) {
+      setState(() {});
+    }
+    await _checkLocationPermission();
+    await _fetchCurrentUserNickname();
+    await _fetchData();
+  }
+
+  // _checkLocationPermission: 위치 권한 확인 및 현재 위치 가져오기
+  // 역할: 사용자 위치 권한 처리 및 위치 설정
+  // 분류: 로직
+  Future<void> _checkLocationPermission() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) {
+      _currentPosition = initialPosition;
+      return;
+    }
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied) {
+        _currentPosition = initialPosition;
+        return;
+      }
+    }
+
+    if (permission == LocationPermission.deniedForever) {
+      _currentPosition = initialPosition;
+      return;
+    }
+
+    try {
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+      if (mounted) {
+        setState(() {
+          _currentPosition = LatLng(position.latitude, position.longitude);
+          _locationPermissionGranted = true;
+        });
+      }
+    } catch (e) {
+      _currentPosition = initialPosition;
+    }
+  }
+
+  // _fetchCurrentUserNickname: Firestore에서 사용자 닉네임 가져오기
+  // 역할: 사용자 닉네임 조회 및 상태 업데이트
+  // 분류: 로직
+  Future<void> _fetchCurrentUserNickname() async {
+    try {
+      DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
+      if (userDoc.exists) {
+        if (mounted) {
+          setState(() {
+            _currentUserNickname = (userDoc.data() as Map<String, dynamic>)['nickname'] as String? ?? widget.currentUserId;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _currentUserNickname = widget.currentUserId;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _currentUserNickname = widget.currentUserId;
+        });
+      }
+    }
+  }
+
+
+  // _setupMarkerIcons: 각 카테고리별 마커 아이콘 설정
+  Future<void> _setupMarkerIcons() async {
+    hospitalIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed);
+    pharmacyIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen);
+    policeIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue);
+    atmIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange);
+    bankIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet);
+    currencyExchangeIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueYellow);
+    publicToiletIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan);
+    lockerFreeIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueMagenta);
+    lockerPaidIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueCyan); // Note: same as publicToiletIcon hue
+    chargingStationIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueMagenta); // Note: same as lockerFreeIcon hue
+    publicWifiIcon = await BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRose);
+  }
+
+  // _isKakaoDataSynced: Kakao 데이터 동기화 여부 확인
+  Future<bool> _isKakaoDataSynced() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('kakao_data_synced') ?? false;
+  }
+
+  // _setKakaoDataSynced: Kakao 데이터 동기화 완료 설정
+  Future<void> _setKakaoDataSynced() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('kakao_data_synced', true);
+  }
+
+  // _fetchData: Kakao API 및 Firestore에서 장소 데이터 가져오기
+  Future<void> _fetchData() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      // build 메서드에서 첫 로딩 메시지는 l10n.dataSyncing으로 설정
+    });
+
+    try {
+      bool isSynced = await _isKakaoDataSynced();
+      final l10n = AppLocalizations.of(context)!; // Context가 유효하므로 l10n 인스턴스 가져오기
+
+      if (!isSynced) {
+        final kakaoApiService = KakaoApiService();
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingHospitals);
+        final hospitals = await kakaoApiService.fetchHospitals();
+        await _syncKakaoDataToFirestore(hospitals);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingPharmacies);
+        final pharmacies = await kakaoApiService.fetchPharmacies();
+        await _syncKakaoDataToFirestore(pharmacies);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingPoliceStations);
+        final policeStations = await kakaoApiService.fetchPoliceStations();
+        await _syncKakaoDataToFirestore(policeStations);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingATMs);
+        final atms = await kakaoApiService.fetchAtms();
+        await _syncKakaoDataToFirestore(atms);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingBanks);
+        final banks = await kakaoApiService.fetchBanks();
+        await _syncKakaoDataToFirestore(banks);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingCurrencyExchanges);
+        final currencyExchanges = await kakaoApiService.fetchCurrencyExchanges();
+        await _syncKakaoDataToFirestore(currencyExchanges);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingPublicToilets);
+        final publicToilets = await kakaoApiService.fetchPublicToilets();
+        await _syncKakaoDataToFirestore(publicToilets);
+
+        if (mounted) setState(() => _syncProgressMessage = l10n.syncingLockers);
+        final lockers = await kakaoApiService.fetchLockers();
+        await _syncKakaoDataToFirestore(lockers);
+
+        await _setKakaoDataSynced();
+      }
+
+      final userPlacesSnapshot = await _firestore.collection('places').get();
+
+      final userPlaces = userPlacesSnapshot.docs.map((doc) {
+        final data = doc.data();
+        List<Review> reviews = [];
+        if (data['reviews'] != null) {
+          reviews = (data['reviews'] as List).map((reviewData) {
+            return Review(
+              userId: reviewData['userId'] as String,
+              rating: reviewData['rating']?.toDouble() ?? 0.0,
+              comment: reviewData['comment'] as String,
+              likes: reviewData['likes']?.toInt() ?? 0,
+            );
+          }).toList();
+        }
+
+        return Place(
+          id: doc.id,
+          name: data['name'] as String,
+          location: LatLng(
+            (data['latitude'] as num).toDouble(),
+            (data['longitude'] as num).toDouble(),
+          ),
+          // 중요: Firestore에 저장된 category와 subcategory는 영어 키여야 합니다.
+          category: data['category'] as String,
+          subcategory: data['subcategory'] as String,
+          isEncrypted: data['isEncrypted'] as bool? ?? false,
+          isFree: data['isFree'] as bool? ?? true,
+          isUserAdded: data['isUserAdded'] as bool? ?? false,
+          reviews: reviews,
+          reports: data['reports'] != null ? List<String>.from(data['reports']) : [],
+        );
+      }).toList();
+
+      if (mounted) {
+        setState(() {
+          // Place 객체의 subcategory 필드가 영어 키로 저장되어 있다고 가정하고 필터링합니다.
+          _hospitals = userPlaces.where((place) => place.subcategory == 'hospital_location').toList();
+          _pharmacies = userPlaces.where((place) => place.subcategory == 'pharmacy_location').toList();
+          _policeStations = userPlaces.where((place) => place.subcategory == 'police_station').toList();
+          _atms = userPlaces.where((place) => place.subcategory == 'atm_location').toList();
+          _banks = userPlaces.where((place) => place.subcategory == 'bank_location').toList();
+          _currencyExchanges = userPlaces.where((place) => place.subcategory == 'currency_exchange_location').toList();
+          _publicToilets = userPlaces.where((place) => place.subcategory == 'public_restroom').toList();
+          _lockers = userPlaces.where((place) => place.subcategory == 'locker').toList();
+          _chargingStations = userPlaces.where((place) => place.subcategory == 'phone_charging_location').toList();
+          _publicWifis = userPlaces.where((place) => place.subcategory == 'public_wifi_location').toList();
+          // _restrooms는 'public_restroom'과 중복될 수 있으므로, 별도의 subcategory 키가 없다면 제거 또는 통합 고려
+          // _restrooms = userPlaces.where((place) => place.subcategory == 'restroom_location').toList();
+
+          _isLoading = false;
+          _syncProgressMessage = l10n.syncComplete;
+        });
+      }
+
+      if (widget.selectedPlaceId != null && _isMapReady) {
+        await _moveToSelectedPlace(widget.selectedPlaceId!);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)!.dataSyncError(e.toString()))),
+          );
+        }
+      }
+    }
+  }
+
+  // _syncKakaoDataToFirestore: Kakao 데이터를 Firestore에 동기화
+  Future<void> _syncKakaoDataToFirestore(List<Place> places) async {
+    const int batchSize = 100;
+    WriteBatch batch = _firestore.batch();
+    int batchCount = 0;
+
+    for (var place in places) {
+      DocumentReference docRef = _firestore.collection('places').doc(place.id);
+      DocumentSnapshot doc = await docRef.get();
+
+      if (!doc.exists) {
+        batch.set(docRef, {
+          'id': place.id,
+          'name': place.name,
+          'latitude': place.location.latitude,
+          'longitude': place.location.longitude,
+          // 중요: Firestore에 저장할 때도 영어 키로 저장해야 합니다.
+          'category': place.category,
+          'subcategory': place.subcategory,
+          'isEncrypted': place.isEncrypted,
+          'isFree': place.isFree,
+          'isUserAdded': place.isUserAdded,
+          'reviews': [],
+          'reports': [],
+          'favoritedBy': [],
+        });
+        batchCount++;
+
+        if (batchCount >= batchSize) {
+          await batch.commit();
+          batch = _firestore.batch();
+          batchCount = 0;
+        }
+      }
+    }
+
+    if (batchCount > 0) {
+      await batch.commit();
+    }
+  }
+
+  // _onMapCreated: Google Map 초기화 및 카메라 설정
+  void _onMapCreated(GoogleMapController controller) {
+    mapController = controller;
+    if (mounted) {
+      setState(() {
+        _isMapReady = true;
+      });
+    }
+    if (_currentPosition != null) {
+      controller.animateCamera(CameraUpdate.newLatLng(_currentPosition!));
+    }
+    if (widget.selectedPlaceId != null && !_isLoading) {
+      _moveToSelectedPlace(widget.selectedPlaceId!);
+    }
+  }
+
+  // _isPlaceFavorited: 장소가 찜 목록에 있는지 확인
+  Future<bool> _isPlaceFavorited(String placeId) async {
+    DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
+    if (userDoc.exists) {
+      List<String> favorites = List<String>.from(userDoc['favorites'] ?? []);
+      return favorites.contains(placeId);
+    }
+    return false;
+  }
+
+  // _toggleFavorite: 장소 찜 목록 추가/제거
+  Future<void> _toggleFavorite(String placeId) async {
+    try {
+      DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
+      List<String> favorites = [];
+      if (userDoc.exists) {
+        favorites = List<String>.from(userDoc['favorites'] ?? []);
+      }
+
+      bool isFavorited = favorites.contains(placeId);
+      if (isFavorited) {
+        favorites.remove(placeId);
+      } else {
+        favorites.add(placeId);
+      }
+
+      await _firestore.collection('users').doc(widget.currentUserId).update({
+        'favorites': favorites,
+      });
+
+      DocumentSnapshot placeDoc = await _firestore.collection('places').doc(placeId).get();
+      List<String> favoritedBy = [];
+      if (placeDoc.exists) {
+        favoritedBy = List<String>.from(placeDoc['favoritedBy'] ?? []);
+      }
+
+      if (isFavorited) {
+        favoritedBy.remove(widget.currentUserId);
+      } else {
+        favoritedBy.add(widget.currentUserId);
+      }
+
+      await _firestore.collection('places').doc(placeId).update({
+        'favoritedBy': favoritedBy,
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(isFavorited ? AppLocalizations.of(context)!.favoriteRemoved : AppLocalizations.of(context)!.favoriteAdded)),
+      );
+
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.favoriteUpdateError)),
+      );
+    }
+  }
+
+  // _moveToSelectedPlace: 선택된 장소로 지도 이동 및 세부 정보 표시
+  Future<void> _moveToSelectedPlace(String placeId) async {
+    while (mapController == null) {
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
+
+    if (_lastProcessedPlaceId == placeId) {
+      return;
+    }
+
+    Place? selectedPlace;
+    for (var place in [
+      ..._hospitals,
+      ..._pharmacies,
+      ..._policeStations,
+      ..._atms,
+      ..._banks,
+      ..._currencyExchanges,
+      ..._publicToilets,
+      ..._lockers,
+      ..._restrooms,
+      ..._chargingStations,
+      ..._publicWifis,
+    ]) {
+      if (place.id == placeId) {
+        selectedPlace = place;
+        break;
+      }
+    }
+
+    if (selectedPlace != null) {
+      await mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(selectedPlace.location, 15),
+      );
+      _showPlaceDetailsBottomSheet(selectedPlace);
+      _lastProcessedPlaceId = placeId;
+    }
+  }
+
+  // _showPlaceDetailsBottomSheet: 장소 세부 정보 바텀시트 표시
+  void _showPlaceDetailsBottomSheet(Place place) {
+    final l10n = AppLocalizations.of(context)!;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return FutureBuilder<bool>(
+              future: _isPlaceFavorited(place.id),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Center(child: CircularProgressIndicator(
+                    semanticsLabel: l10n.loadingText,
+                  ));
+                }
+
+                bool isFavorited = snapshot.data ?? false;
+                double averageRating = place.reviews.isNotEmpty
+                    ? place.reviews.map((r) => r.rating).reduce((a, b) => a + b) / place.reviews.length
+                    : 0.0;
+
+                return FractionallySizedBox(
+                  heightFactor: 0.4,
+                  child: Container(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              place.name,
+                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                isFavorited ? Icons.favorite : Icons.favorite_border,
+                                color: isFavorited ? Colors.red : Colors.grey,
+                              ),
+                              onPressed: () async {
+                                await _toggleFavorite(place.id);
+                                setState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(l10n.averageRating(averageRating.toStringAsFixed(1))),
+                        RatingBarIndicator(
+                          rating: averageRating,
+                          itemBuilder: (context, index) => const Icon(
+                            Icons.star,
+                            color: Colors.amber,
+                          ),
+                          itemCount: 5,
+                          itemSize: 20.0,
+                          direction: Axis.horizontal,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(l10n.commentsLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Expanded(
+                          child: place.reviews.isEmpty
+                              ? Center(child: Text(l10n.noComments))
+                              : ListView.builder(
+                            itemCount: place.reviews.length,
+                            itemBuilder: (context, index) {
+                              final review = place.reviews[index];
+                              return ListTile(
+                                title: Text(l10n.rating(review.rating.toStringAsFixed(1))),
+                                subtitle: Text(review.comment),
+                                trailing: FutureBuilder<String>(
+                                  future: _getNickname(review.userId),
+                                  builder: (context, snapshot) {
+                                    if (snapshot.connectionState == ConnectionState.waiting) {
+                                      return Text(l10n.loadingText);
+                                    }
+                                    return Text(l10n.author(snapshot.data ?? review.userId));
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Center(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.pop(context);
+                              _showAddCommentDialog(place);
+                            },
+                            child: Text(l10n.addCommentButton),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // _getNickname: Firestore에서 사용자 닉네임 조회
+  Future<String> _getNickname(String userId) async {
+    try {
+      DocumentSnapshot userDoc = await _firestore.collection('users').doc(userId).get();
+      if (userDoc.exists) {
+        return (userDoc.data() as Map<String, dynamic>)['nickname'] as String? ?? userId;
+      }
+      return userId;
+    } catch (e) {
+      return userId;
+    }
+  }
+
+  // _showAddCommentDialog: 리뷰 추가 다이얼로그 표시
+  void _showAddCommentDialog(Place place) {
+    final TextEditingController commentController = TextEditingController();
+    double newRating = 3.0;
+
+    final l10n = AppLocalizations.of(context)!;
+
+    if (_currentUserNickname == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.userInfoLoadingError)),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text(l10n.addCommentTitle),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    RatingBar.builder(
+                      initialRating: newRating,
+                      minRating: 1,
+                      direction: Axis.horizontal,
+                      allowHalfRating: true,
+                      itemCount: 5,
+                      itemSize: 30.0,
+                      itemBuilder: (context, _) => const Icon(
+                        Icons.star,
+                        color: Colors.amber,
+                      ),
+                      onRatingUpdate: (rating) {
+                        newRating = rating;
+                      },
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: commentController,
+                      decoration: InputDecoration(
+                        labelText: l10n.commentLabel,
+                        border: const OutlineInputBorder(),
+                      ),
+                      maxLines: 3,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    if (mounted) {
+                      Navigator.pop(context);
+                    }
+                  },
+                  child: Text(l10n.cancelButton),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    if (commentController.text.isNotEmpty) {
+                      Review newReview = Review(
+                        userId: widget.currentUserId,
+                        rating: newRating,
+                        comment: commentController.text,
+                        likes: 0,
+                      );
+
+                      DocumentSnapshot doc = await _firestore.collection('places').doc(place.id).get();
+                      List<Review> reviews = [];
+                      if (doc.exists && (doc.data() as Map<String, dynamic>)['reviews'] != null) {
+                        reviews = (doc.data() as Map<String, dynamic>)['reviews'].map<Review>((reviewData) {
+                          return Review(
+                            userId: reviewData['userId'] as String,
+                            rating: reviewData['rating']?.toDouble() ?? 0.0,
+                            comment: reviewData['comment'] as String,
+                            likes: reviewData['likes']?.toInt() ?? 0,
+                          );
+                        }).toList();
+                      }
+
+                      reviews.add(newReview);
+
+                      await _firestore.collection('places').doc(place.id).update({
+                        'reviews': reviews.map((r) => {
+                          'userId': r.userId,
+                          'rating': r.rating,
+                          'comment': r.comment,
+                          'likes': r.likes,
+                        }).toList(),
+                      });
+
+                      await _fetchData(); // 데이터 새로고침
+
+                      if (mounted) {
+                        Navigator.pop(context);
+                      }
+                    }
+                  },
+                  child: Text(l10n.addButton),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // _showAddPlaceDialog: 새 장소 추가 카테고리 선택 다이얼로그
+  void _showAddPlaceDialog() {
+    String? selectedCategoryKey; // 내부 로직용 영어 키
+    String? selectedSubcategoryKey; // 내부 로직용 영어 키
+
+    final l10n = AppLocalizations.of(context)!;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: Text(l10n.addNewPlaceTitle),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButton<String>(
+                      hint: Text(l10n.selectCategoryHint),
+                      value: selectedCategoryKey,
+                      items: _categoryEnabled.keys.map((key) {
+                        String categoryDisplayText = l10n.translateCategory(key); // AppLocalizationsExtension 사용
+                        return DropdownMenuItem<String>(
+                          value: key,
+                          child: Text(categoryDisplayText),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          selectedCategoryKey = value;
+                          selectedSubcategoryKey = null;
+                        });
+                      },
+                    ),
+                    if (selectedCategoryKey != null)
+                      DropdownButton<String>(
+                        hint: Text(l10n.selectSubcategoryHint),
+                        value: selectedSubcategoryKey,
+                        items: _placeCategoriesForUI
+                            .where((item) => item['key_category'] == selectedCategoryKey)
+                            .map((item) {
+                          return DropdownMenuItem<String>(
+                            value: item['key_subcategory'],
+                            child: Text(item['subcategory']!), // UI에는 번역된 텍스트
+                          );
+                        }).toList(),
+                        onChanged: (value) {
+                          setState(() {
+                            selectedSubcategoryKey = value;
+                          });
+                        },
+                      ),
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: selectedSubcategoryKey != null
+                          ? () {
+                        Navigator.pop(context);
+                        _showLocationPickerDialog(
+                          selectedCategoryKey!,
+                          selectedSubcategoryKey!,
+                        );
+                      }
+                          : null,
+                      child: Text(l10n.selectLocationButton),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancelButton),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // _showLocationPickerDialog: 장소 위치 선택 다이얼로그
+  void _showLocationPickerDialog(String categoryKey, String subcategoryKey) { // 인자 이름을 key로 변경
+    LatLng initialMarkerPosition = _currentPosition ?? initialPosition;
+    LatLng selectedPosition = initialMarkerPosition;
+
+    final l10n = AppLocalizations.of(context)!;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: Text(l10n.selectLocationTitle),
+          content: SizedBox(
+            height: 400,
+            width: 300,
+            child: Stack(
+              children: [
+                GoogleMap(
+                  initialCameraPosition: CameraPosition(
+                    target: selectedPosition,
+                    zoom: 15,
+                  ),
+                  onMapCreated: (controller) {},
+                  onCameraMove: (position) {
+                    selectedPosition = position.target;
+                  },
+                  markers: {
+                    Marker(
+                      markerId: const MarkerId('selected_position'),
+                      position: initialMarkerPosition,
+                    ),
+                  },
+                ),
+                const Center(
+                  child: Icon(
+                    Icons.add,
+                    size: 30,
+                    color: Colors.red,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l10n.cancelButton),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.pop(context);
+                _showAddPlaceDetailsDialog(categoryKey, subcategoryKey, selectedPosition); // 영어 키 전달
+              },
+              child: Text(l10n.confirmButton),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  // _showAddPlaceDetailsDialog: 장소 세부 정보 입력 다이얼로그
+  void _showAddPlaceDetailsDialog(String categoryKey, String subcategoryKey, LatLng position) { // 인자 이름을 key로 변경
+    final nameController = TextEditingController();
+    bool isFree = true;
+
+    final l10n = AppLocalizations.of(context)!;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            String subcategoryDisplayText = l10n.translateSubcategory(subcategoryKey); // 표시용 텍스트 번역
+            return AlertDialog(
+              title: Text(l10n.addPlaceTitle(subcategoryDisplayText)), // 번역된 하위 카테고리 이름 사용
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: nameController,
+                      decoration: InputDecoration(labelText: l10n.placeNameLabel),
+                    ),
+                    // subcategoryKey로 비교해야 함 (물품 보관함)
+                    if (subcategoryKey == 'locker') ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Text(l10n.freePaidLabel),
+                          Switch(
+                            value: isFree,
+                            onChanged: (value) {
+                              setState(() {
+                                isFree = value;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    ElevatedButton(
+                      onPressed: () async {
+                        if (nameController.text.isNotEmpty) {
+                          final newPlace = Place(
+                            id: _firestore.collection('places').doc().id,
+                            name: nameController.text,
+                            location: position,
+                            category: categoryKey, // 영어 키 저장
+                            subcategory: subcategoryKey, // 영어 키 저장
+                            isEncrypted: false,
+                            isFree: isFree,
+                            isUserAdded: true,
+                            reviews: [],
+                            reports: [],
+                          );
+
+                          await _firestore.collection('places').doc(newPlace.id).set({
+                            'id': newPlace.id,
+                            'name': newPlace.name,
+                            'latitude': newPlace.location.latitude,
+                            'longitude': newPlace.location.longitude,
+                            'category': newPlace.category,
+                            'subcategory': newPlace.subcategory,
+                            'isEncrypted': newPlace.isEncrypted,
+                            'isFree': newPlace.isFree,
+                            'isUserAdded': newPlace.isUserAdded,
+                            'reviews': [],
+                            'reports': [],
+                            'favoritedBy': [],
+                          });
+
+                          await _fetchData(); // 데이터 새로고침
+                          if (mounted) {
+                            Navigator.pop(context);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(l10n.placeAddedSuccess)),
+                            );
+                            _moveToSelectedPlace(newPlace.id); // 새로 추가된 장소로 이동
+                          }
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(l10n.enterPlaceName)),
+                          );
+                        }
+                      },
+                      child: Text(l10n.addPlaceButton),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(l10n.cancelButton),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // _buildMarker: 마커 생성
+  // 역할: 장소 데이터를 기반으로 Google Maps 마커 생성
+  Marker _buildMarker(Place place) {
+    BitmapDescriptor icon;
+    // 다국어 적용: place.subcategory가 영어 키로 되어 있으므로, 영어 키로 비교
+    switch (place.subcategory) {
+      case 'hospital_location':
+        icon = hospitalIcon!;
+        break;
+      case 'pharmacy_location':
+        icon = pharmacyIcon!;
+        break;
+      case 'police_station':
+        icon = policeIcon!;
+        break;
+      case 'atm_location':
+        icon = atmIcon!;
+        break;
+      case 'bank_location':
+        icon = bankIcon!;
+        break;
+      case 'currency_exchange_location':
+        icon = currencyExchangeIcon!;
+        break;
+      case 'public_restroom':
+        icon = publicToiletIcon!;
+        break;
+      case 'locker':
+        icon = place.isFree ? lockerFreeIcon! : lockerPaidIcon!;
+        break;
+      case 'phone_charging_location':
+        icon = chargingStationIcon!;
+        break;
+      case 'public_wifi_location': // 공공 와이파이 서브카테고리 키
+        icon = publicWifiIcon!;
+        break;
+      default:
+        icon = BitmapDescriptor.defaultMarker;
+    }
+
+    final l10n = AppLocalizations.of(context)!;
+    // 마커 정보 창 제목 및 스니펫도 다국어 적용 (필요하다면 Place 모델에 번역 키를 추가)
+    return Marker(
+      markerId: MarkerId(place.id),
+      position: place.location,
+      icon: icon,
+      infoWindow: InfoWindow(
+        title: place.name,
+        snippet: '${l10n.translateCategory(place.category)} - ${l10n.translateSubcategory(place.subcategory)}',
+        onTap: () => _showPlaceDetailsBottomSheet(place),
+      ),
+      onTap: () => _showPlaceDetailsBottomSheet(place),
+    );
+  }
+
+  // _getFilteredPlaces: 카테고리 필터링된 장소 목록 반환
+  // 역할: 활성화된 카테고리에 따라 장소 목록 필터링
+  List<Place> _getFilteredPlaces() {
+    List<Place> filteredPlaces = [];
+
+    // 다국어 적용: _categoryEnabled 맵의 키가 이미 영어 키이므로, 직접 비교
+    if (_categoryEnabled['emergency_safety'] == true) {
+      filteredPlaces.addAll(_hospitals);
+      filteredPlaces.addAll(_pharmacies);
+      filteredPlaces.addAll(_policeStations);
+    }
+    if (_categoryEnabled['finance_exchange'] == true) {
+      filteredPlaces.addAll(_atms);
+      filteredPlaces.addAll(_banks);
+      filteredPlaces.addAll(_currencyExchanges);
+    }
+    if (_categoryEnabled['convenience_facilities'] == true) {
+      filteredPlaces.addAll(_publicToilets);
+      filteredPlaces.addAll(_lockers);
+      filteredPlaces.addAll(_restrooms);
+      filteredPlaces.addAll(_chargingStations);
+    }
+    if (_categoryEnabled['public_wifi'] == true) {
+      filteredPlaces.addAll(_publicWifis);
+    }
+    return filteredPlaces;
+  }
+
+  // _showCategoryFilterSheet: 카테고리 필터 바텀시트 표시
+  void _showCategoryFilterSheet(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    showModalBottomSheet(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Container(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.filterCategories, // 다국어 적용
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 8.0,
+                    children: _categoryEnabled.keys.map((key) {
+                      String displayedText = l10n.translateCategory(key); // AppLocalizationsExtension 사용
+                      return FilterChip(
+                        label: Text(displayedText),
+                        selected: _categoryEnabled[key]!,
+                        onSelected: (bool selected) {
+                          setModalState(() {
+                            _categoryEnabled[key] = selected;
+                          });
+                          setState(() { // 부모 위젯의 상태를 업데이트하여 지도에 반영
+                            _categoryEnabled[key] = selected;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 16),
+                  Center(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                      },
+                      child: Text(l10n.closeButton), // 다국어 적용
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+
+  // build: 지도 화면 UI 렌더링
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    // UI에 표시될 카테고리 목록을 AppLocalizations를 사용하여 동적으로 생성합니다.
+    _placeCategoriesForUI = [
+      {'category': l10n.emergencyAndSafety, 'subcategory': l10n.hospitalLocation, 'key_category': 'emergency_safety', 'key_subcategory': 'hospital_location'},
+      {'category': l10n.emergencyAndSafety, 'subcategory': l10n.pharmacyLocation, 'key_category': 'emergency_safety', 'key_subcategory': 'pharmacy_location'},
+      {'category': l10n.emergencyAndSafety, 'subcategory': l10n.policeStation, 'key_category': 'emergency_safety', 'key_subcategory': 'police_station'},
+      {'category': l10n.financialAndExchange, 'subcategory': l10n.atmLocation, 'key_category': 'finance_exchange', 'key_subcategory': 'atm_location'},
+      {'category': l10n.financialAndExchange, 'subcategory': l10n.bankLocation, 'key_category': 'finance_exchange', 'key_subcategory': 'bank_location'},
+      {'category': l10n.financialAndExchange, 'subcategory': l10n.currencyExchangeLocation, 'key_category': 'finance_exchange', 'key_subcategory': 'currency_exchange_location'},
+      {'category': l10n.convenienceFacilities, 'subcategory': l10n.publicRestroom, 'key_category': 'convenience_facilities', 'key_subcategory': 'public_restroom'},
+      {'category': l10n.convenienceFacilities, 'subcategory': l10n.locker, 'key_category': 'convenience_facilities', 'key_subcategory': 'locker'},
+      {'category': l10n.convenienceFacilities, 'subcategory': l10n.phoneChargingLocation, 'key_category': 'convenience_facilities', 'key_subcategory': 'phone_charging_location'},
+      {'category': l10n.publicWifi, 'subcategory': l10n.publicWifiLocation, 'key_category': 'public_wifi', 'key_subcategory': 'public_wifi_location'},
+    ];
+
+    // 데이터 페치 호출 (initializeData에서 이미 호출되었을 수 있으나,
+    // initState에서 context 사용이 어려웠던 문제를 여기서 해결)
+    if (_isLoading && _syncProgressMessage.isEmpty) {
+      // 최초 로딩 메시지 설정
+      _syncProgressMessage = l10n.dataSyncing;
+      // 비동기 데이터 로드를 여기서 트리거 (이미 initState에서 호출되었으므로 중복 호출 방지 로직 필요)
+      // 또는 _initializeData에서 `_fetchData`를 호출하기 전에 context가 유효한지 확인하는 것이 좋습니다.
+      // 일단 여기서는 이미 호출되었다고 가정하고 메시지만 설정합니다.
+    }
+
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.mapScreenTitle),
+        backgroundColor: Colors.blue,
+        foregroundColor: Colors.white,
+      ),
+      body: _isLoading
+          ? Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(
+              _syncProgressMessage,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 16),
+            ),
+          ],
+        ),
+      )
+          : Stack(
+        children: [
+          if (_isMapVisible) // 지도가 준비되면 표시
+            GoogleMap(
+              onMapCreated: _onMapCreated,
+              initialCameraPosition: CameraPosition(
+                target: _currentPosition ?? initialPosition,
+                zoom: 14.0,
+              ),
+              myLocationEnabled: _locationPermissionGranted,
+              myLocationButtonEnabled: _locationPermissionGranted,
+              // _getMarkers는 이제 build 메서드 밖에서 정의되므로 직접 호출
+              markers: _getFilteredPlaces().map(_buildMarker).toSet(),
+            ),
+          Positioned(
+            top: 10,
+            left: 10,
+            right: 10,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _categoryEnabled.keys.map((key) {
+                  // 카테고리 필터 칩의 라벨도 번역
+                  String displayedText = l10n.translateCategory(key);
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                    child: FilterChip(
+                      label: Text(displayedText),
+                      selected: _categoryEnabled[key]!,
+                      onSelected: (bool selected) {
+                        setState(() {
+                          _categoryEnabled[key] = selected;
+                        });
+                      },
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 16,
+            right: 16,
+            child: FloatingActionButton(
+              onPressed: _showAddPlaceDialog,
+              tooltip: l10n.addPlaceTooltip, // 툴팁도 다국어 적용
+              child: const Icon(Icons.add),
+            ),
+          ),
+          // 카테고리 필터 시트를 여는 버튼 (기존 FloatingActionButton과 겹칠 수 있으므로 위치 조정 필요)
+          Positioned(
+            bottom: 16.0,
+            left: 16.0,
+            child: FloatingActionButton.extended(
+              onPressed: () {
+                _showCategoryFilterSheet(context);
+              },
+              label: Text(l10n.filterCategories),
+              icon: const Icon(Icons.filter_list),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

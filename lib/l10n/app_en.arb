@@ -1,0 +1,327 @@
+{
+
+  "@@locale": "en",
+  "appTitle": "Travel App",
+  "welcome": "Welcome to the Travel App",
+  "board": "Board",
+  "newPost": "Create New Post",
+  "title": "Title",
+  "content": "Content",
+  "cancel": "Cancel",
+  "submit": "Submit",
+  "fetchPostsFailed": "Failed to fetch post list.",
+  "savePostError": "An error occurred while saving the post.",
+  "enterTitleAndContent": "Please enter title and content.",
+  "showDialogError": "An error occurred while displaying the post dialog.",
+  "noPosts": "No posts available.",
+  "postDetailNavigationError": "An error occurred while navigating to the post detail screen.",
+  "addPost": "Add Post",
+  "noTitle": "No Title",
+  "noContent": "No Content",
+  "unknown": "Unknown",
+  "@unknown": {
+    "description" : "boardScreen end"
+  },
+
+  "appName": "Travel Helper",
+  "newDisasterAlertTitle": "📢 New Disaster Alert",
+  "confirm": "Confirm",
+  "home": "Home",
+  "map": "Map",
+  "myPage": "My Page",
+  "recommendationBasedOnCurrentStatus": "Recommendation Based on Current Status",
+  "indoorActivityRecommendation": "It's raining, so we recommend indoor activities!",
+  "viewIndoorCafeMap": "View Indoor Cafe Recommendation Map",
+  "popularHotspotsTitle": "Popular Hotspots (Top 10 by Favorites)",
+  "noPopularPlaces": "No popular places available.",
+  "recentPostsTitle": "Recent Posts",
+  "viewMorePosts": "View More Posts",
+  "noDescription": "No description",
+  "@noDescription": {
+    "description" : "boardScreen end"
+  },
+
+  "loginTitle": "Login",
+  "signUpTitle": "Sign Up",
+  "idLabel": "ID",
+  "passwordLabel": "Password",
+  "confirmPasswordLabel": "Confirm Password",
+  "loginButton": "Login",
+  "signUpButton": "Sign Up",
+  "switchToSignUp": "Don't have an account? Sign Up",
+  "switchToLogin": "Already have an account? Login",
+
+  "idPasswordEmpty": "Please enter your ID and password.",
+  "idDoesNotExist": "ID does not exist.",
+  "passwordMismatch": "Password does not match.",
+  "loginError": "An error occurred during login: {error}",
+  "@loginError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "allFieldsRequired": "All fields are required.",
+  "passwordConfirmMismatch": "Password and confirm password do not match.",
+  "passwordLengthWarning": "Password must be at least 6 characters long.",
+  "idAlreadyExists": "This ID already exists.",
+  "signupError": "An error occurred during sign up: {error}",
+  "@signupError": {
+    "description" : "loginScreen end",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "mapScreenTitle": "Map",
+  "syncingHospitals": "Syncing Hospitals...",
+  "syncingPharmacies": "Syncing Pharmacies...",
+  "syncingPoliceStations": "Syncing Police Stations...",
+  "syncingATMs": "Syncing ATMs...",
+  "syncingBanks": "Syncing Banks...",
+  "syncingCurrencyExchanges": "Syncing Currency Exchanges...",
+  "syncingPublicToilets": "Syncing Public Toilets...",
+  "syncingLockers": "Syncing Lockers...",
+  "favoriteUpdateError": "An error occurred while updating favorites.",
+  "averageRating": "Average Rating: {rating}",
+  "@averageRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsLabel": "Comments:",
+  "noComments": "No comments yet.",
+  "rating": "Rating: {ratingValue}",
+  "@rating": {
+    "placeholders": {
+      "ratingValue": {
+        "type": "String"
+      }
+    }
+  },
+  "loadingText": "Loading...",
+  "author": "Author: {authorName}",
+  "@author": {
+    "placeholders": {
+      "authorName": {
+        "type": "String"
+      }
+    }
+  },
+  "addCommentButton": "Add Comment",
+  "userInfoLoadingError": "Loading user info. Please try again shortly.",
+  "addCommentTitle": "Add Comment",
+  "commentLabel": "Comment",
+  "cancelButton": "Cancel",
+  "addButton": "Add",
+  "addNewPlaceTitle": "Add New Place",
+  "selectCategoryHint": "Select Category",
+  "selectSubcategoryHint": "Select Subcategory",
+  "selectLocationButton": "Select Location",
+  "selectLocationTitle": "Select Location",
+  "confirmButton": "Confirm",
+  "addPlaceTitle": "Add {subcategory}",
+  "@addPlaceTitle": {
+    "placeholders": {
+      "subcategory": {
+        "type": "String"
+      }
+    }
+  },
+  "placeNameLabel": "Place Name",
+  "freePaidLabel": "Free/Paid:",
+  "placeAddedSuccess": "Place added successfully!",
+  "enterPlaceName": "Please enter a place name.",
+  "addPlaceButton": "Add Place",
+  "@addPlaceButton" :{
+    "description": "mapScreen end"
+  },
+
+  "notificationsTitle": "Notifications",
+  "noNotificationsMessage": "No notifications.",
+  "justNow": "Just now",
+  "minutesAgo": "{minutes} minutes ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours} hours ago",
+  "@hoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "unknownDisasterMessage": "Unknown disaster message",
+  "commentNotification": "{nickname} left a comment",
+  "@commentNotification": {
+    "placeholders": {
+      "nickname": {
+        "type": "String"
+      }
+    }
+  },
+  "someone": "Someone",
+
+
+  "postDetailTitle": "Post Details",
+  "commentsSectionTitle": "Comments",
+  "noCommentsMessage": "No comments yet.",
+
+  "replyHint": "Write a reply...",
+  "writeButton": "Write",
+  "noRepliesMessage": "No replies yet.",
+  "commentHint": "Enter a comment...",
+  "commentsLoadError": "Failed to load comments. Error: {error}",
+  "@commentsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "commentSaveError": "An error occurred while saving the comment. Error: {error}",
+  "@commentSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCommentContentPrompt": "Please enter comment content.",
+  "replySaveError": "An error occurred while saving the reply. Error: {error}",
+  "@replySaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterReplyContentPrompt": "Please enter reply content.",
+
+  "languageEnglish": "English",
+  "languageKorean": "Korean",
+
+  "myPageTitle": "My Page - {userId}",
+  "@myPageTitle": {
+    "placeholders": {
+      "userId": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTab": "Profile",
+  "favoritesTab": "Favorites",
+  "nicknameLabel": "Nickname",
+  "modifyButton": "Modify",
+  "logoutButton": "Logout",
+  "noFavoritesMessage": "No favorites yet.",
+
+  "userDataLoadError": "An error occurred while loading user data: {error}",
+  "@userDataLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "realtimeDataError": "An error occurred while detecting real-time data: {error}",
+  "@realtimeDataError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterNicknamePrompt": "Please enter a nickname.",
+  "nicknameUpdated": "Nickname updated.",
+  "nicknameUpdateError": "An error occurred while updating nickname: {error}",
+  "@nicknameUpdateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "dataSyncProgress": "Data Syncing...",
+  "@dataSyncProgress": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSyncing": "Syncing data...",
+
+  "syncingPhoneChargingStations": "Syncing phone charging stations...",
+  "syncingPublicWifis": "Syncing public Wi-Fi spots...",
+  "syncComplete": "Data synchronization complete!",
+  "dataSyncError": "Data synchronization failed: {error}",
+  "@dataSyncError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "favoriteAdded": "Added to favorites!",
+  "favoriteRemoved": "Removed from favorites.",
+  "emergencyAndSafety": "Emergency & Safety",
+  "financialAndExchange": "Financial & Exchange",
+  "convenienceFacilities": "Convenience Facilities",
+  "publicWifi": "Public Wi-Fi",
+  "hospitalLocation": "Hospital Location",
+  "pharmacyLocation": "Pharmacy Location",
+  "policeStation": "Police Station",
+  "atmLocation": "ATM Location",
+  "bankLocation": "Bank Location",
+  "currencyExchangeLocation": "Currency Exchange Location",
+  "publicRestroom": "Public Restroom",
+  "locker": "Locker",
+  "phoneChargingLocation": "Phone Charging Location",
+  "publicWifiLocation": "Public Wi-Fi Location",
+  "filterCategories": "Filter Categories",
+
+  "locationServiceDisabled": "Location services are disabled.",
+  "locationPermissionDenied": "Location permissions are denied.",
+  "locationPermissionDeniedForever": "Location permissions are permanently denied.",
+  "locationFetchError": "Failed to fetch current location: {error}",
+  "@locationFetchError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "nicknameFetchError": "Failed to fetch user nickname: {error}",
+  "@nicknameFetchError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToPlaceError": "Failed to move to selected place: {error}",
+  "@moveToPlaceError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "closeButton": "Close",
+  "addPlaceTooltip": "Add a new place"
+}

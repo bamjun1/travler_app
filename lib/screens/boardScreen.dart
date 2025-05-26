@@ -1,0 +1,253 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
+import 'package:app_for_traveler/screens/postDetailScreen.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+
+class BoardScreen extends StatefulWidget {
+  final String currentUserId;
+  final String? currentUserNickname;
+
+  const BoardScreen({
+    super.key,
+    required this.currentUserId,
+    this.currentUserNickname,
+  });
+
+  @override
+  _BoardScreenState createState() => _BoardScreenState();
+}
+
+class _BoardScreenState extends State<BoardScreen> {
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _posts = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchPosts();
+  }
+
+  Future<void> _fetchPosts() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      QuerySnapshot postSnapshot = await _firestore
+          .collection('posts')
+          .orderBy('createdAt', descending: true)
+          .get();
+
+      List<Map<String, dynamic>> posts = postSnapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return {
+          'id': doc.id,
+          'title': data['title'] as String? ?? AppLocalizations.of(context)!.noTitle,
+          'content': data['content'] as String? ?? AppLocalizations.of(context)!.noContent,
+          'authorId': data['authorId'] as String? ?? AppLocalizations.of(context)!.unknown,
+          'authorNickname': data['authorNickname'] as String? ?? AppLocalizations.of(context)!.unknown,
+          'createdAt': (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+        };
+      }).toList();
+
+      setState(() {
+        _posts = posts;
+        _isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.fetchPostsFailed)),
+        );
+      }
+    }
+  }
+
+  void _showAddPostDialog() {
+    final TextEditingController titleController = TextEditingController();
+    final TextEditingController contentController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(AppLocalizations.of(context)!.newPost),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: titleController,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.title,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: contentController,
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context)!.content,
+                    border: const OutlineInputBorder(),
+                  ),
+                  maxLines: 5,
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+              },
+              child: Text(AppLocalizations.of(context)!.cancel),
+            ),
+            TextButton(
+              onPressed: () async {
+                if (titleController.text.isNotEmpty && contentController.text.isNotEmpty) {
+                  try {
+                    await _firestore.collection('posts').add({
+                      'title': titleController.text,
+                      'content': contentController.text,
+                      'authorId': widget.currentUserId,
+                      'authorNickname': widget.currentUserNickname ?? widget.currentUserId,
+                      'createdAt': Timestamp.now(),
+                    });
+                    Navigator.pop(dialogContext);
+                    _fetchPosts();
+                  } catch (e) {
+                    if (mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(AppLocalizations.of(context)!.savePostError)),
+                      );
+                    }
+                  }
+                } else {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(AppLocalizations.of(context)!.enterTitleAndContent)),
+                    );
+                  }
+                }
+              },
+              child: Text(AppLocalizations.of(context)!.submit),
+            ),
+          ],
+        );
+      },
+    ).catchError((e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.showDialogError)),
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.board),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        titleTextStyle: const TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold),
+        iconTheme: const IconThemeData(color: Colors.black),
+      ),
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _posts.isEmpty
+          ? Center(
+        child: Text(
+          AppLocalizations.of(context)!.noPosts,
+          style: const TextStyle(color: Colors.grey),
+        ),
+      )
+          : ListView.separated(
+        padding: const EdgeInsets.symmetric(vertical: 8.0),
+        itemCount: _posts.length,
+        itemBuilder: (context, index) {
+          final post = _posts[index];
+          return ListTile(
+            leading: const CircleAvatar(
+              radius: 20,
+              backgroundColor: Colors.grey,
+              child: Icon(Icons.person, color: Colors.white, size: 24),
+            ),
+            title: Row(
+              children: [
+                Text(
+                  post['authorNickname'] ?? AppLocalizations.of(context)!.unknown,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  DateFormat('yyyy-MM-dd HH:mm').format(post['createdAt']),
+                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    post['title'] ?? AppLocalizations.of(context)!.noTitle,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    post['content'] ?? AppLocalizations.of(context)!.noContent,
+                    style: const TextStyle(fontSize: 14, color: Colors.black87),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            onTap: () async {
+              try {
+                if (mounted) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => PostDetailScreen(
+                        postId: post['id'],
+                        title: post['title'],
+                        content: post['content'],
+                        authorId: post['authorId'],
+                        authorNickname: post['authorNickname'],
+                        createdAt: post['createdAt'],
+                        currentUserId: widget.currentUserId,
+                        currentUserNickname: widget.currentUserNickname,
+                      ),
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(AppLocalizations.of(context)!.postDetailNavigationError)),
+                  );
+                }
+              }
+            },
+          );
+        },
+        separatorBuilder: (context, index) => const Divider(height: 1, color: Colors.grey),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _showAddPostDialog,
+        child: const Icon(Icons.add),
+        tooltip: AppLocalizations.of(context)!.addPost,
+        backgroundColor: Colors.blue,
+      ),
+    );
+  }
+}

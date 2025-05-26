@@ -1,0 +1,101 @@
+import 'package:flutter/material.dart';
+import 'package:app_for_traveler/screens/postDetailScreen.dart';
+import 'package:intl/intl.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트
+
+class NotificationScreen extends StatelessWidget {
+  final List<Map<String, dynamic>> disasterAlerts;
+  final List<Map<String, dynamic>> commentAlerts;
+  final String currentUserId;
+  final String? currentUserNickname;
+
+  const NotificationScreen({
+    super.key,
+    required this.disasterAlerts,
+    required this.commentAlerts,
+    required this.currentUserId,
+    required this.currentUserNickname,
+  });
+
+  String _formatTimestamp(DateTime? time, BuildContext context) { // context 추가
+    if (time == null) return '';
+    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스 가져오기
+    final now = DateTime.now();
+    final diff = now.difference(time);
+
+    if (diff.inMinutes < 1) return l10n.justNow; // '방금 전'
+    if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes); // '{diff.inMinutes}분 전'
+    if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours); // '{diff.inHours}시간 전'
+    return DateFormat('yyyy-MM-dd HH:mm').format(time);
+  }
+
+  List<Map<String, dynamic>> _mergeAndSortNotifications() {
+    final all = [
+      for (final e in disasterAlerts) {'type': 'disaster', ...e},
+      for (final e in commentAlerts) {'type': 'comment', ...e},
+    ];
+
+    all.sort((a, b) {
+      final aTime = a['timestamp'] as DateTime?;
+      final bTime = b['timestamp'] as DateTime?;
+      return (bTime ?? DateTime(0)).compareTo(aTime ?? DateTime(0));
+    });
+
+    return all;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allNotifications = _mergeAndSortNotifications();
+    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스 가져오기
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.notificationsTitle)), // '알림'
+      body: allNotifications.isEmpty
+          ? Center(child: Text(l10n.noNotificationsMessage)) // '알림이 없습니다.'
+          : ListView.builder(
+        itemCount: allNotifications.length,
+        itemBuilder: (context, index) {
+          final notif = allNotifications[index];
+          final isDisaster = notif['type'] == 'disaster';
+          final timestamp = notif['timestamp'] as DateTime?;
+
+          return ListTile(
+            leading: Icon(
+              isDisaster ? Icons.warning : Icons.comment,
+              color: isDisaster ? Colors.red : Colors.blue,
+            ),
+            title: Text(
+              isDisaster
+                  ? (notif['message'] ?? l10n.unknownDisasterMessage) // '알 수 없는 재난 메시지'
+                  : l10n.commentNotification(notif['nickname'] ?? l10n.someone), // '{nickname}님이 댓글을 남겼습니다'
+            ),
+            subtitle: Text(
+              _formatTimestamp(timestamp, context), // context 전달
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            onTap: isDisaster
+                ? null
+                : () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => PostDetailScreen(
+                    postId: notif['postId'],
+                    title: notif['postTitle'],
+                    content: notif['postContent'],
+                    authorId: notif['postAuthorId'],
+                    authorNickname: notif['postAuthorNickname'],
+                    createdAt: notif['postCreatedAt'],
+                    currentUserId: currentUserId,
+                    currentUserNickname: currentUserNickname,
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,322 @@
+{
+  "@@locale": "ko",
+  "appTitle": "여행앱",
+  "welcome": "여행앱에 온걸 환영합니다",
+  "board": "게시판",
+  "newPost": "새 게시물 작성",
+  "title": "제목",
+  "content": "내용",
+  "cancel": "취소",
+  "submit": "작성",
+  "fetchPostsFailed": "게시물 목록을 불러오는 데 실패했습니다.",
+  "savePostError": "게시물 저장 중 오류가 발생했습니다.",
+  "enterTitleAndContent": "제목과 내용을 입력해주세요.",
+  "showDialogError": "게시물 작성 다이얼로그 표시 중 오류가 발생했습니다.",
+  "noPosts": "게시물이 없습니다.",
+  "postDetailNavigationError": "게시물 상세 화면 이동 중 오류가 발생했습니다.",
+  "addPost": "게시물 작성",
+  "noTitle": "제목 없음",
+  "noContent": "내용 없음",
+  "unknown": "알 수 없음",
+  "@unknown": {
+    "description" : "boardScreen"
+  },
+
+  "appName": "여행 도우미",
+  "newDisasterAlertTitle": "📢 새로운 재난 문자",
+  "confirm": "확인",
+  "home": "홈",
+  "map": "지도",
+  "myPage": "마이페이지",
+  "recommendationBasedOnCurrentStatus": "현재 상태 기반 추천",
+  "indoorActivityRecommendation": "비가 오니 실내 활동을 추천드려요!",
+  "viewIndoorCafeMap": "실내 카페 추천 지도 보기",
+  "popularHotspotsTitle": "인기 핫스팟 (찜 수 기준 Top 10)",
+  "noPopularPlaces": "인기 장소가 없습니다.",
+  "recentPostsTitle": "최근 게시물",
+  "viewMorePosts": "더 많은 게시물 보기",
+  "noDescription": "설명 없음",
+
+  "loginTitle": "로그인",
+  "signUpTitle": "회원가입",
+  "idLabel": "아이디",
+  "passwordLabel": "비밀번호",
+  "confirmPasswordLabel": "비밀번호 확인",
+  "loginButton": "로그인",
+  "signUpButton": "회원가입",
+  "switchToSignUp": "회원가입하기",
+  "switchToLogin": "로그인하기",
+
+  "idPasswordEmpty": "아이디와 비밀번호를 입력해주세요.",
+  "idDoesNotExist": "아이디가 존재하지 않습니다.",
+  "passwordMismatch": "비밀번호가 일치하지 않습니다.",
+  "loginError": "로그인 중 오류가 발생했습니다: {error}",
+  "@loginError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "allFieldsRequired": "모든 필드를 입력해주세요.",
+  "passwordConfirmMismatch": "비밀번호와 비밀번호 확인이 일치하지 않습니다.",
+  "passwordLengthWarning": "비밀번호는 최소 6자 이상이어야 합니다.",
+  "idAlreadyExists": "이미 존재하는 아이디입니다.",
+  "signupError": "회원가입 중 오류가 발생했습니다: {error}",
+  "@signupError": {
+    "descripntion": "회원가입 끝",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "mapScreenTitle": "지도",
+  "syncingHospitals": "병원 위치 동기화 중...",
+  "syncingPharmacies": "약국 위치 동기화 중...",
+  "syncingPoliceStations": "경찰서/파출소 동기화 중...",
+  "syncingATMs": "ATM기 위치 동기화 중...",
+  "syncingBanks": "은행 위치 동기화 중...",
+  "syncingCurrencyExchanges": "환전소 위치 동기화 중...",
+  "syncingPublicToilets": "공중 화장실 동기화 중...",
+  "syncingLockers": "물품 보관함 동기화 중...",
+  "favoriteUpdateError": "찜 목록 업데이트 중 오류가 발생했습니다.",
+  "averageRating": "평균 별점: {rating}",
+  "@averageRating": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "commentsLabel": "코멘트:",
+  "noComments": "코멘트가 없습니다.",
+  "rating": "별점: {ratingValue}",
+  "@rating": {
+    "placeholders": {
+      "ratingValue": {
+        "type": "String"
+      }
+    }
+  },
+  "loadingText": "로딩 중...",
+  "author": "작성자: {authorName}",
+  "@author": {
+    "placeholders": {
+      "authorName": {
+        "type": "String"
+      }
+    }
+  },
+  "addCommentButton": "코멘트 추가",
+  "userInfoLoadingError": "사용자 정보를 불러오는 중입니다. 잠시 후 다시 시도해주세요.",
+  "addCommentTitle": "코멘트 추가",
+  "commentLabel": "코멘트",
+  "cancelButton": "취소",
+  "addButton": "추가",
+  "addNewPlaceTitle": "새 장소 추가",
+  "selectCategoryHint": "카테고리 선택",
+  "selectSubcategoryHint": "하위 카테고리 선택",
+  "selectLocationButton": "위치 선택",
+  "selectLocationTitle": "위치 선택",
+  "confirmButton": "확인",
+  "addPlaceTitle": "{subcategory} 추가",
+  "@addPlaceTitle": {
+    "placeholders": {
+      "subcategory": {
+        "type": "String"
+      }
+    }
+  },
+  "placeNameLabel": "장소 이름",
+  "freePaidLabel": "무료/유료:",
+  "placeAddedSuccess": "장소가 성공적으로 추가되었습니다!",
+  "enterPlaceName": "장소 이름을 입력해주세요.",
+  "addPlaceButton": "장소 추가",
+
+  "notificationsTitle": "알림",
+  "noNotificationsMessage": "알림이 없습니다.",
+  "justNow": "방금 전",
+  "minutesAgo": "{minutes}분 전",
+  "@minutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours}시간 전",
+  "@hoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "unknownDisasterMessage": "알 수 없는 재난 메시지",
+  "commentNotification": "{nickname}님이 댓글을 남겼습니다",
+  "@commentNotification": {
+    "placeholders": {
+      "nickname": {
+        "type": "String"
+      }
+    }
+  },
+  "someone": "누군가",
+
+  "postDetailTitle": "게시물 상세",
+  "commentsSectionTitle": "댓글",
+  "noCommentsMessage": "댓글이 없습니다.",
+
+  "replyHint": "대댓글 작성...",
+  "writeButton": "작성",
+  "noRepliesMessage": "대댓글이 없습니다.",
+  "commentHint": "댓글을 입력하세요...",
+  "commentsLoadError": "댓글 목록을 불러오는 데 실패했습니다. 에러: {error}",
+  "@commentsLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "commentSaveError": "댓글 저장 중 오류가 발생했습니다. 에러: {error}",
+  "@commentSaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCommentContentPrompt": "댓글 내용을 입력해주세요.",
+  "replySaveError": "대댓글 저장 중 오류가 발생했습니다. 에러: {error}",
+  "@replySaveError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterReplyContentPrompt": "대댓글 내용을 입력해주세요.",
+
+  "languageEnglish": "영어",
+  "languageKorean": "한국어",
+
+  "myPageTitle": "마이페이지 - {userId}",
+  "@myPageTitle": {
+    "placeholders": {
+      "userId": {
+        "type": "String"
+      }
+    }
+  },
+  "profileTab": "프로필",
+  "favoritesTab": "찜한 목록",
+  "nicknameLabel": "닉네임",
+  "modifyButton": "수정",
+  "logoutButton": "로그아웃",
+  "noFavoritesMessage": "찜한 목록이 없습니다.",
+
+  "userDataLoadError": "사용자 데이터를 불러오는 중 오류가 발생했습니다: {error}",
+  "@userDataLoadError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "realtimeDataError": "실시간 데이터 감지 중 오류가 발생했습니다: {error}",
+  "@realtimeDataError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "enterNicknamePrompt": "닉네임을 입력해주세요.",
+  "nicknameUpdated": "닉네임이 업데이트되었습니다.",
+  "nicknameUpdateError": "닉네임 업데이트 중 오류가 발생했습니다: {error}",
+  "@nicknameUpdateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSyncProgress": "데이터 동기화 중...",
+  "@dataSyncProgress": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSyncing": "데이터 동기화 중...",
+  "syncingPhoneChargingStations": "휴대폰 충전 장소 동기화 중...",
+  "syncingPublicWifis": "공공 와이파이 동기화 중...",
+  "syncComplete": "데이터 동기화 완료!",
+  "dataSyncError": "데이터 동기화 실패: {error}",
+  "@dataSyncError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@favoriteUpdateError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "favoriteAdded": "찜 목록에 추가되었습니다!",
+  "favoriteRemoved": "찜 목록에서 제거되었습니다.",
+  "emergencyAndSafety": "응급 & 안전",
+  "financialAndExchange": "금융 & 환전",
+  "convenienceFacilities": "편의시설",
+  "publicWifi": "공공 와이파이",
+  "hospitalLocation": "병원 위치",
+  "pharmacyLocation": "약국 위치",
+  "policeStation": "경찰서/파출소",
+  "atmLocation": "ATM기 위치",
+  "bankLocation": "은행 위치",
+  "currencyExchangeLocation": "환전소 위치",
+  "publicRestroom": "공중 화장실",
+  "locker": "물품 보관함",
+  "phoneChargingLocation": "휴대폰 충전 가능 장소",
+  "publicWifiLocation": "공공 와이파이",
+  "filterCategories": "카테고리 필터",
+  "locationServiceDisabled": "위치 서비스가 비활성화되었습니다.",
+  "locationPermissionDenied": "위치 권한이 거부되었습니다.",
+  "locationPermissionDeniedForever": "위치 권한이 영구적으로 거부되었습니다.",
+  "locationFetchError": "현재 위치를 가져오지 못했습니다: {error}",
+  "@locationFetchError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "nicknameFetchError": "사용자 닉네임을 가져오지 못했습니다: {error}",
+  "@nicknameFetchError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "moveToPlaceError": "선택된 장소로 이동하지 못했습니다: {error}",
+  "@moveToPlaceError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+
+  "closeButton": "닫기",
+  "addPlaceTooltip": "새 장소 추가"
+
+}

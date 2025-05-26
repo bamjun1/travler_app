@@ -1,0 +1,248 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:app_for_traveler/screens/loginScreen.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트 추가
+
+// 마이페이지 화면 StatefulWidget
+// 역할: 사용자 프로필 관리 및 찜한 장소 목록 표시
+class MyPageScreen extends StatefulWidget {
+  final String currentUserId; // 현재 사용자 ID
+  final Function(String?) onLogout; // 로그아웃 콜백
+  final Function(String) onPlaceSelected; // 장소 선택 콜백
+
+  const MyPageScreen({
+    super.key,
+    required this.currentUserId,
+    required this.onLogout,
+    required this.onPlaceSelected,
+  });
+
+  @override
+  _MyPageScreenState createState() => _MyPageScreenState();
+}
+
+// MyPageScreen 상태 관리 클래스
+// 역할: 닉네임, 찜 목록, 에러 메시지 관리 및 실시간 데이터 리스닝
+class _MyPageScreenState extends State<MyPageScreen> {
+  final TextEditingController _nicknameController = TextEditingController();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  String? _nickname; // 사용자 닉네임
+  String? _errorMessage; // 에러 메시지
+  List<String> _favorites = []; // 찜한 장소 ID 목록
+  StreamSubscription<DocumentSnapshot>? _userSubscription; // Firestore 실시간 리스너
+
+  // initState: 위젯 초기화, 사용자 데이터 로드 및 실시간 리스너 설정
+  // 역할: 초기 데이터 로드 및 리스너 초기화
+  // 분류: 로직
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+    _setupRealtimeListener();
+  }
+
+  // dispose: 리스너 해제 및 리소스 정리
+  // 역할: 리스너 종료
+  // 분류: 로직
+  @override
+  void dispose() {
+    _userSubscription?.cancel();
+    super.dispose();
+  }
+
+  // _loadUserData: Firestore에서 사용자 데이터(닉네임, 찜 목록) 로드
+  // 역할: 초기 사용자 데이터 조회 및 상태 업데이트
+  // 분류: 로직
+  Future<void> _loadUserData() async {
+    try {
+      DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
+      if (userDoc.exists) {
+        setState(() {
+          _nickname = userDoc['nickname'] ?? widget.currentUserId;
+          _nicknameController.text = _nickname!;
+          _favorites = List<String>.from(userDoc['favorites'] ?? []);
+        });
+      }
+    } catch (e) {
+      setState(() {
+        // AppLocalizations.of(context)!.userDataLoadError(e.toString())
+        // 컨텍스트가 아직 유효하지 않을 수 있으므로, build 메서드 내부에서만 사용하는 것이 안전합니다.
+        // 여기서는 임시로 하드코딩된 문자열을 유지합니다. 실제 앱에서는 더 견고한 에러 처리 필요.
+        _errorMessage = '사용자 데이터를 불러오는 중 오류가 발생했습니다: $e';
+      });
+    }
+  }
+
+  // _setupRealtimeListener: Firestore 실시간 리스너 설정
+  // 역할: 사용자 찜 목록 실시간 업데이트
+  // 분류: 로직
+  void _setupRealtimeListener() {
+    _userSubscription = _firestore.collection('users').doc(widget.currentUserId).snapshots().listen((snapshot) {
+      if (snapshot.exists) {
+        setState(() {
+          _favorites = List<String>.from(snapshot['favorites'] ?? []);
+        });
+      }
+    }, onError: (e) {
+      setState(() {
+        // AppLocalizations.of(context)!.realtimeDataError(e.toString())
+        // 컨텍스트가 아직 유효하지 않을 수 있으므로, build 메서드 내부에서만 사용하는 것이 안전합니다.
+        // 여기서는 임시로 하드코딩된 문자열을 유지합니다. 실제 앱에서는 더 견고한 에러 처리 필요.
+        _errorMessage = '실시간 데이터 감지 중 오류가 발생했습니다: $e';
+      });
+    });
+  }
+
+  // _updateNickname: Firestore에 닉네임 업데이트
+  // 역할: 사용자 닉네임 수정 및 저장
+  // 분류: 로직
+  Future<void> _updateNickname() async {
+    final l10n = AppLocalizations.of(context)!; // l10n 인스턴스를 가져옵니다.
+
+    String newNickname = _nicknameController.text.trim();
+    if (newNickname.isEmpty) {
+      setState(() {
+        _errorMessage = l10n.enterNicknamePrompt; // 다국어 적용
+      });
+      return;
+    }
+
+    try {
+      await _firestore.collection('users').doc(widget.currentUserId).update({
+        'nickname': newNickname,
+      });
+      setState(() {
+        _nickname = newNickname;
+        _errorMessage = null;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.nicknameUpdated)), // 다국어 적용
+      );
+    } catch (e) {
+      setState(() {
+        _errorMessage = l10n.nicknameUpdateError(e.toString()); // 다국어 적용
+      });
+    }
+  }
+
+  // _logout: 로그아웃 처리 및 로그인 화면으로 이동
+  // 역할: 사용자 로그아웃 및 네비게이션
+  // 분류: 로직
+  Future<void> _logout() async {
+    widget.onLogout(null);
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => LoginScreen(onLogin: widget.onLogout)),
+    );
+  }
+
+  // build: 프로필 및 찜 목록 탭 UI 렌더링
+  // 역할: 마이페이지 UI 구성
+  // 분류: 디자인
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스를 가져옵니다.
+
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.myPageTitle(widget.currentUserId)), // 다국어 적용
+          bottom: TabBar( // const 제거
+            tabs: [
+              Tab(text: l10n.profileTab), // 다국어 적용
+              Tab(text: l10n.favoritesTab), // 다국어 적용
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            // 프로필 탭: 닉네임 수정 및 로그아웃 UI
+            // 역할: 사용자 프로필 정보 표시 및 수정
+            // 분류: 디자인
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text( // const 제거
+                    l10n.nicknameLabel, // 다국어 적용
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8.0),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _nicknameController,
+                          decoration: const InputDecoration(
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8.0),
+                      ElevatedButton(
+                        onPressed: _updateNickname,
+                        child: Text(l10n.modifyButton), // 다국어 적용
+                      ),
+                    ],
+                  ),
+                  if (_errorMessage != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8.0),
+                      child: Text(
+                        _errorMessage!,
+                        style: const TextStyle(color: Colors.red),
+                      ),
+                    ),
+                  const Spacer(),
+                  Align(
+                    alignment: Alignment.center,
+                    child: TextButton(
+                      onPressed: _logout,
+                      child: Text(l10n.logoutButton), // 다국어 적용
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // 찜한 목록 탭: 찜한 장소 목록 표시
+            // 역할: 찜한 장소 목록 UI 표시
+            // 분류: 디자인
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: _favorites.isEmpty
+                  ? Center(child: Text(l10n.noFavoritesMessage)) // 다국어 적용
+                  : ListView.builder(
+                itemCount: _favorites.length,
+                itemBuilder: (context, index) {
+                  final placeId = _favorites[index];
+                  return ListTile(
+                    title: FutureBuilder<DocumentSnapshot>(
+                      future: _firestore.collection('places').doc(placeId).get(),
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState == ConnectionState.waiting) {
+                          return Text(l10n.loadingText); // 다국어 적용
+                        }
+                        if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
+                          return Text(placeId); // 데이터를 가져오지 못하면 ID라도 표시
+                        }
+                        final placeData = snapshot.data!.data() as Map<String, dynamic>;
+                        return Text(placeData['name'] as String? ?? placeId);
+                      },
+                    ),
+                    onTap: () {
+                      widget.onPlaceSelected(placeId);
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
