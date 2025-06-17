@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:async';
+
+import 'package:app_for_traveler/core/core.dart';
 import 'package:app_for_traveler/screens/homeScreen.dart';
 import 'package:app_for_traveler/screens/loginScreen.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
