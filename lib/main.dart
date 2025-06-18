@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:app_for_traveler/core/core.dart';
 import 'package:app_for_traveler/screens/homeScreen.dart';
 import 'package:app_for_traveler/screens/loginScreen.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // 앱 진입점
 // 역할: Firebase 초기화 및 앱 실행
