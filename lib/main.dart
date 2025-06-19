@@ -9,13 +9,29 @@ import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// 앱 진입점
-// 역할: Firebase 초기화 및 앱 실행
-void main() async {
+/// 앱 진입점.
+///
+/// 부트스트랩과 UI 초기화를 분리한다.
+/// 1. [_bootstrap]: 바인딩/Firebase 초기화. 실패해도 앱은 실행되며,
+///    오류는 [MyApp.bootstrapError]로 전달되어 오류 화면에 표시된다.
+/// 2. [MyApp]: 저장된 세션(로그인 사용자)과 로케일을 관리한다.
+Future<void> main() async {
+  await runZonedGuarded<Future<void>>(
+    _bootstrap,
+    (Object error, StackTrace stackTrace) {
+      AppLogger.app.error('전역에서 처리되지 않은 오류가 발생했습니다.', error, stackTrace);
+    },
+  );
+}
+
+/// 앱 실행에 필요한 초기화를 수행하고 루트 위젯을 실행한다.
+Future<void> _bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Firebase 초기화
-  await Firebase.initializeApp(
-    
+
+  final Result<void> firebaseInit = await Result.guardAsync<void>(
+    () async {
+      await Firebase.initializeApp();
+    },
   );
   runApp(const MyApp());
 }
