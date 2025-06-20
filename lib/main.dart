@@ -33,11 +33,29 @@ Future<void> _bootstrap() async {
       await Firebase.initializeApp();
     },
   );
-  runApp(const MyApp());
+
+  final AppError? bootstrapError = firebaseInit.errorOrNull;
+  if (bootstrapError != null) {
+    AppLogger.app.error(
+      'Firebase 초기화에 실패했습니다: ${bootstrapError.message}',
+      bootstrapError.cause,
+      bootstrapError.stackTrace,
+    );
+  }
+
+  runApp(MyApp(bootstrapError: bootstrapError));
 }
 
-// 앱의 루트 StatefulWidget
-// 역할: 앱 테마 및 초기 화면 설정, 사용자 세션 관리
+/// [MyApp]이 하위 위젯에 노출하는 로케일 제어 인터페이스.
+abstract interface class LocaleController {
+  /// 앱 언어를 변경하고 저장한다.
+  void setLocale(Locale newLocale);
+}
+
+/// 앱의 루트 위젯.
+///
+/// 테마/로케일을 설정하고, 세션 상태([AsyncState])에 따라
+/// 로딩 화면·로그인 화면·홈 화면·오류 화면을 분기한다.
 class MyApp extends StatefulWidget {
   final Locale? initialLocale;
   const MyApp({super.key, this.initialLocale});
