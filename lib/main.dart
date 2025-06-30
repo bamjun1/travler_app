@@ -57,8 +57,10 @@ abstract interface class LocaleController {
 /// 테마/로케일을 설정하고, 세션 상태([AsyncState])에 따라
 /// 로딩 화면·로그인 화면·홈 화면·오류 화면을 분기한다.
 class MyApp extends StatefulWidget {
+  const MyApp({super.key, this.initialLocale, this.bootstrapError});
+
+  /// 테스트/개발 편의를 위해 주입할 초기 로케일.
   final Locale? initialLocale;
-  const MyApp({super.key, this.initialLocale});
 
 
   @override
