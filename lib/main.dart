@@ -81,13 +81,12 @@ class _MyAppState extends State<MyApp> implements LocaleController {
   static final AppLogger _logger = AppLogger.forTag('MyApp');
 
   Locale? _locale;
-  // initState: 위젯 초기화, 저장된 사용자 ID 로드
-  // 역할: 앱 시작 시 사용자 세션 확인
-  // 분류: 로직
+  AppError? _startupError;
+  AsyncState<String?> _sessionState = const AsyncIdle<String?>();
+
   @override
   void initState() {
     super.initState();
-    _loadCurrentUser();
     _locale = widget.initialLocale;
   }
 
