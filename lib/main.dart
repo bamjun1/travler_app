@@ -62,9 +62,11 @@ class MyApp extends StatefulWidget {
   /// 테스트/개발 편의를 위해 주입할 초기 로케일.
   final Locale? initialLocale;
 
+  /// 앱 시작 시 발생한 치명적 초기화 오류. null이 아니면 오류 화면을 표시한다.
+  final AppError? bootstrapError;
 
   @override
-  _MyAppState createState() => _MyAppState();
+  State<MyApp> createState() => _MyAppState();
 
   static _MyAppState? of(BuildContext context) =>
       context.findAncestorStateOfType<_MyAppState>();
