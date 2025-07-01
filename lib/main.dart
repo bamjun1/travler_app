@@ -68,14 +68,18 @@ class MyApp extends StatefulWidget {
   @override
   State<MyApp> createState() => _MyAppState();
 
-  static _MyAppState? of(BuildContext context) =>
+  /// 하위 위젯에서 로케일을 변경할 수 있도록 상태 컨트롤러를 조회한다.
+  static LocaleController? of(BuildContext context) =>
       context.findAncestorStateOfType<_MyAppState>();
 }
 
-// MyApp 상태 관리 클래스
-// 역할: 현재 사용자 ID 관리 및 초기 화면 결정
-class _MyAppState extends State<MyApp> {
-  String? _currentUserId; // 현재 사용자 ID
+/// [MyApp] 상태 관리 클래스.
+///
+/// 세션(로그인 사용자 ID)과 로케일을 관리한다. 저장소 접근은 항상
+/// [Result]로 감싸 실패를 값으로 처리하고, 화면에는 [AsyncState]로 전달한다.
+class _MyAppState extends State<MyApp> implements LocaleController {
+  static final AppLogger _logger = AppLogger.forTag('MyApp');
+
   Locale? _locale;
   // initState: 위젯 초기화, 저장된 사용자 ID 로드
   // 역할: 앱 시작 시 사용자 세션 확인
