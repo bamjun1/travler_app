@@ -88,15 +88,21 @@ class _MyAppState extends State<MyApp> implements LocaleController {
   void initState() {
     super.initState();
     _locale = widget.initialLocale;
+    _startupError = widget.bootstrapError;
+    if (_startupError == null) {
+      _sessionState = const AsyncLoading<String?>();
+      unawaited(_fetchSessionUserId());
+    }
   }
 
-  void setLocale(Locale newLocale) async {
-    if (_locale == newLocale) return; // 이미 같은 언어면 변경하지 않음
-    setState(() {
-      _locale = newLocale;
-    });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('app_locale', newLocale.languageCode);
+  /// 앱 언어를 변경하고 저장한다.
+  @override
+  void setLocale(Locale newLocale) {
+    if (_locale == newLocale) {
+      return;
+    }
+    setState(() => _locale = newLocale);
+    unawaited(_persistLocale(newLocale.languageCode));
   }
   // _loadCurrentUser: SharedPreferences에서 사용자 ID 로드
   // 역할: 저장된 사용자 ID 가져와 상태 업데이트
