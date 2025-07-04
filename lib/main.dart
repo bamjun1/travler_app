@@ -104,19 +104,49 @@ class _MyAppState extends State<MyApp> implements LocaleController {
     setState(() => _locale = newLocale);
     unawaited(_persistLocale(newLocale.languageCode));
   }
-  // _loadCurrentUser: SharedPreferences에서 사용자 ID 로드
-  // 역할: 저장된 사용자 ID 가져와 상태 업데이트
-  // 분류: 로직
-  Future<void> _loadCurrentUser() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _currentUserId = prefs.getString('currentUserId');
-    });
+
+  /// 선택한 언어 코드를 저장소에 기록한다(실패해도 UI는 유지).
+  Future<void> _persistLocale(String languageCode) async {
+    final Result<void> saved = await _writeStoredString(
+      StorageKeys.appLocale,
+      languageCode,
+    );
+    saved.fold(
+      onSuccess: (_) {},
+      onFailure: (AppError error) => _logger.warning(
+        '언어 설정을 저장하지 못했습니다: ${error.message}',
+        error.cause,
+        error.stackTrace,
+      ),
+    );
   }
 
-  // _setCurrentUser: SharedPreferences에 사용자 ID 저장/삭제
-  // 역할: 로그인/로그아웃 시 사용자 ID 관리 및 상태 업데이트
-  // 분류: 로직
+  /// 저장소에서 현재 사용자 ID를 읽어 세션 상태를 갱신한다.
+  Future<void> _fetchSessionUserId() async {
+    final Result<String?> result = await _readStoredString(
+      StorageKeys.currentUserId,
+    );
+
+    if (!mounted) {
+      return;
+    }
+
+    result.fold(
+      onSuccess: (String? userId) {
+        setState(() => _sessionState = AsyncData<String?>(userId));
+      },
+      onFailure: (AppError error) {
+        _logger.error(
+          '세션 정보를 불러오지 못했습니다: ${error.message}',
+          error.cause,
+          error.stackTrace,
+        );
+        setState(() => _sessionState = AsyncFailure<String?>(error));
+      },
+    );
+  }
+
+  /// 로그인/로그아웃 시 사용자 ID를 저장하거나 삭제한다.
   Future<void> _setCurrentUser(String? userId) async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     if (userId != null) {
