@@ -148,12 +148,31 @@ class _MyAppState extends State<MyApp> implements LocaleController {
 
   /// 로그인/로그아웃 시 사용자 ID를 저장하거나 삭제한다.
   Future<void> _setCurrentUser(String? userId) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    if (userId != null) {
-      await prefs.setString('currentUserId', userId);
-    } else {
-      await prefs.remove('currentUserId');
+    final Result<void> saved = userId == null
+        ? await _removeStored(StorageKeys.currentUserId)
+        : await _writeStoredString(StorageKeys.currentUserId, userId);
+
+    if (!mounted) {
+      return;
     }
+
+    saved.fold(
+      onSuccess: (_) {
+        setState(() => _sessionState = AsyncData<String?>(userId));
+      },
+      onFailure: (AppError error) {
+        _logger.error(
+          '사용자 세션을 갱신하지 못했습니다: ${error.message}',
+          error.cause,
+          error.stackTrace,
+        );
+        setState(() => _sessionState = AsyncFailure<String?>(error));
+      },
+    );
+  }
+
+  /// 시작 오류/세션 오류 화면에서 재시도할 때 호출된다.
+  Future<void> _retryStartup() async {
     setState(() {
       _currentUserId = userId;
     });
