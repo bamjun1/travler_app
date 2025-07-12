@@ -174,8 +174,116 @@ class _MyAppState extends State<MyApp> implements LocaleController {
   /// 시작 오류/세션 오류 화면에서 재시도할 때 호출된다.
   Future<void> _retryStartup() async {
     setState(() {
-      _currentUserId = userId;
+      _startupError = null;
+      _sessionState = const AsyncLoading<String?>();
     });
+
+    final Result<void> firebaseInit = await Result.guardAsync<void>(
+      () async {
+        await Firebase.initializeApp();
+      },
+    );
+
+    final AppError? bootstrapError = firebaseInit.errorOrNull;
+    if (bootstrapError != null) {
+      _logger.error(
+        'Firebase 재초기화에 실패했습니다: ${bootstrapError.message}',
+        bootstrapError.cause,
+        bootstrapError.stackTrace,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _startupError = bootstrapError;
+        _sessionState = const AsyncIdle<String?>();
+      });
+      return;
+    }
+
+    await _fetchSessionUserId();
+  }
+
+  /// SharedPreferences에서 문자열 값을 읽는다.
+  static Future<Result<String?>> _readStoredString(String key) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      return Result<String?>.success(prefs.getString(key));
+    } catch (error, stackTrace) {
+      return Result<String?>.failure(
+        StorageError(
+          message: '저장소에서 "$key" 값을 읽지 못했습니다: $error',
+          cause: error,
+          stackTrace: stackTrace,
+          key: key,
+        ),
+      );
+    }
+  }
+
+  /// SharedPreferences에 문자열 값을 저장한다.
+  static Future<Result<void>> _writeStoredString(
+    String key,
+    String value,
+  ) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final bool saved = await prefs.setString(key, value);
+      if (!saved) {
+        return Result<void>.failure(
+          StorageError(
+            message: '저장소에 "$key" 값을 쓰지 못했습니다.',
+            key: key,
+          ),
+        );
+      }
+      return Result<void>.success(null);
+    } catch (error, stackTrace) {
+      return Result<void>.failure(
+        StorageError(
+          message: '저장소에 "$key" 값을 쓰지 못했습니다: $error',
+          cause: error,
+          stackTrace: stackTrace,
+          key: key,
+        ),
+      );
+    }
+  }
+
+  /// SharedPreferences에서 값을 삭제한다.
+  static Future<Result<void>> _removeStored(String key) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      await prefs.remove(key);
+      return Result<void>.success(null);
+    } catch (error, stackTrace) {
+      return Result<void>.failure(
+        StorageError(
+          message: '저장소에서 "$key" 값을 삭제하지 못했습니다: $error',
+          cause: error,
+          stackTrace: stackTrace,
+          key: key,
+        ),
+      );
+    }
+  }
+
+  /// 세션 상태에 따라 표시할 첫 화면을 결정한다.
+  Widget _buildHome() {
+    final AppError? startupError = _startupError;
+    if (startupError != null) {
+      return _StartupErrorView(error: startupError, onRetry: _retryStartup);
+    }
+
+    return _sessionState.when(
+      idle: () => const _StartupLoadingView(),
+      loading: () => const _StartupLoadingView(),
+      data: (String? userId) => userId == null
+          ? LoginScreen(onLogin: _setCurrentUser)
+          : HomeScreen(currentUserId: userId, onLogout: _setCurrentUser),
+      failure: (AppError error) =>
+          _StartupErrorView(error: error, onRetry: _retryStartup),
+    );
   }
 
   // build: 앱 UI 및 초기 화면 구성
