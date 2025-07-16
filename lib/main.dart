@@ -286,13 +286,10 @@ class _MyAppState extends State<MyApp> implements LocaleController {
     );
   }
 
-  // build: 앱 UI 및 초기 화면 구성
-  // 역할: 테마 설정 및 로그인/홈 화면 선택
-  // 분류: 디자인
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Travel App',
+      title: AppConstants.appName,
       theme: ThemeData(primarySwatch: Colors.blue),
       locale: _locale, // _locale 값에 따라 언어가 변경됨
       home: _currentUserId == null
