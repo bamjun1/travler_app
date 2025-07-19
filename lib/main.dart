@@ -291,10 +291,8 @@ class _MyAppState extends State<MyApp> implements LocaleController {
     return MaterialApp(
       title: AppConstants.appName,
       theme: ThemeData(primarySwatch: Colors.blue),
-      locale: _locale, // _locale 값에 따라 언어가 변경됨
-      home: _currentUserId == null
-          ? LoginScreen(onLogin: _setCurrentUser)
-          : HomeScreen(currentUserId: _currentUserId!, onLogout: _setCurrentUser),
+      locale: _locale,
+      home: _buildHome(),
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -305,6 +303,67 @@ class _MyAppState extends State<MyApp> implements LocaleController {
         Locale('ko', 'KR'),
         Locale('en', 'US'),
       ],
+    );
+  }
+}
+
+/// 세션 정보를 읽는 동안 표시하는 로딩 화면.
+class _StartupLoadingView extends StatelessWidget {
+  const _StartupLoadingView();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+/// 시작/세션 오류를 사용자에게 알리고 재시도를 제공하는 화면.
+class _StartupErrorView extends StatelessWidget {
+  const _StartupErrorView({required this.error, required this.onRetry});
+
+  final AppError error;
+  final Future<void> Function() onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isKorean = Localizations.localeOf(context).languageCode == 'ko';
+    final String title = isKorean ? '앱을 시작할 수 없습니다' : 'Unable to start';
+    final String retryLabel = isKorean ? '다시 시도' : 'Retry';
+
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.error_outline,
+                size: 48,
+                color: Theme.of(context).colorScheme.error,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                error.userMessage,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton(
+                onPressed: () => unawaited(onRetry()),
+                child: Text(retryLabel),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
