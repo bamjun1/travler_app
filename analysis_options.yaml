@@ -9,17 +9,29 @@
 
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "lib/l10n/**"
+    - "build/**"
+
+  errors:
+    # 필수 인자 누락/반환 누락은 경고가 아닌 오류로 취급한다.
+    missing_required_param: error
+    missing_return: error
+    # TODO 주석은 오류가 아니지만, 정리 대상임을 인지하기 위해 경고로 유지한다.
+    todo: warning
+
+  language:
+    # 아래 strict 옵션들은 후속 마일스톤에서 단계적으로 활성화한다.
+    # - strict-casts: 기존 서비스 계층의 dynamic JSON 접근 정리 후 활성화
+    # - strict-raw-types: 모델 계층 정리 후 활성화
+    strict-casts: false
+    strict-inference: false
+    strict-raw-types: false
+
 linter:
-  # The lint rules applied to this project can be customized in the
-  # section below to disable rules from the `package:flutter_lints/flutter.yaml`
-  # included above or to enable additional rules. A list of all available lints
-  # and their documentation is published at https://dart.dev/lints.
-  #
-  # Instead of disabling a lint rule for the entire project in the
-  # section below, it can also be suppressed for a single line of code
-  # or a specific dart file by using the `// ignore: name_of_lint` and
-  # `// ignore_for_file: name_of_lint` syntax on the line or in the file
-  # producing the lint.
   rules:
     # avoid_print: false  # Uncomment to disable the `avoid_print` rule
     # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
