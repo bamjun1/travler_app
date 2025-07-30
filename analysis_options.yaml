@@ -33,8 +33,21 @@ analyzer:
 
 linter:
   rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-    # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+    # --- 비동기/리소스 안전성 ---
+    - always_declare_return_types
+    - await_only_futures
+    - cancel_subscriptions
+    - close_sinks
+    - unawaited_futures
 
-# Additional information about this file can be found at
-# https://dart.dev/guides/language/analysis-options
+    # --- 오류 처리 ---
+    - avoid_empty_else
+    - empty_catches
+    - only_throw_errors
+    - throw_in_finally
+
+    # --- 일반적인 실수 방지 ---
+    - avoid_returning_null_for_void
+    - no_adjacent_strings_in_list
+    - prefer_void_to_null
+    - unnecessary_statements
