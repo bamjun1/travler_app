@@ -5,9 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('MyApp', () {
+    testWidgets('bootstrapError가 있으면 시작 오류 화면과 재시도 버튼을 표시한다',
+        (WidgetTester tester) async {
+      const NetworkError error = NetworkError(message: 'Firebase 초기화 실패');
+
+      await tester.pumpWidget(const MyApp(bootstrapError: error));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      // 사용자에게는 개발자용 메시지가 아닌 userMessage를 노출한다.
+      expect(find.text(error.userMessage), findsOneWidget);
+      expect(find.byType(ElevatedButton), findsOneWidget);
+    });
 
     // Verify that our counter starts at 0.
     expect(find.text('0'), findsOneWidget);
