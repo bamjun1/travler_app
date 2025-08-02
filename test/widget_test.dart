@@ -19,9 +19,9 @@ void main() {
       expect(find.byType(ElevatedButton), findsOneWidget);
     });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    testWidgets('bootstrapError가 없으면 세션을 읽는 동안 로딩 화면을 표시한다',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
 
     // Tap the '+' icon and trigger a frame.
     await tester.tap(find.byIcon(Icons.add));
