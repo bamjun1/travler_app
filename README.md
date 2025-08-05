@@ -1,4 +1,4 @@
-# app_for_traveler
+# App for Traveler
 
 A new Flutter project.
 
