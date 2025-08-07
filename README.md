@@ -1,6 +1,7 @@
 # App for Traveler
 
-A new Flutter project.
+여행자를 위한 Flutter 앱입니다. 지도/보드/알림/마이페이지 화면과 재난문자·번역·지도
+API 연동을 제공합니다.
 
 ## Getting Started
 
