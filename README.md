@@ -10,7 +10,7 @@ API 연동을 제공합니다.
 - **알림**: 재난문자 및 댓글 알림
 - **마이페이지**: 사용자 정보 및 언어 설정(한국어/영어)
 
-A few resources to get you started if this is your first Flutter project:
+## 시작하기
 
 - [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
 - [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
