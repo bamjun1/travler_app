@@ -5,7 +5,10 @@ API 연동을 제공합니다.
 
 ## 주요 기능
 
-This project is a starting point for a Flutter application.
+- **지도**: 주변 편의시설(병원, 약국, ATM, 공중화장실 등) 검색 및 표시
+- **보드**: 여행자 커뮤니티 게시글/댓글
+- **알림**: 재난문자 및 댓글 알림
+- **마이페이지**: 사용자 정보 및 언어 설정(한국어/영어)
 
 A few resources to get you started if this is your first Flutter project:
 
