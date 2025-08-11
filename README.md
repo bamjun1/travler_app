@@ -14,6 +14,98 @@ API 연동을 제공합니다.
 
 ### 요구 사항
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Flutter SDK (Dart `^3.7.2`)
+- Android Studio / Xcode (플랫폼 빌드용)
+
+### 실행
+
+```bash
+flutter pub get          # 의존성 설치 (l10n 코드 생성 포함)
+flutter analyze          # 정적 분석
+flutter test             # 단위/위젯 테스트
+flutter run              # 앱 실행
+```
+
+## 프로젝트 구조
+
+```
+lib/
+  core/                  # 계층 공통 기반 (Flutter 위젯에 의존하지 않는 순수 로직 우선)
+    constants/           # 앱/저장소 키 상수 (AppConstants, StorageKeys)
+    errors/              # 오류 모델(AppError)과 예외 매퍼(ErrorMapper)
+    logging/             # 태그 기반 로깅 파사드(AppLogger)
+    result/              # 성공/실패를 값으로 다루는 Result<T>
+    state/               # 비동기 화면 상태 AsyncState<T>
+    core.dart            # core 공개 API barrel
+  l10n/                  # ARB 다국어 리소스 (ko/en)
+  models/                # 도메인 모델
+  screens/               # 화면 위젯
+  services/              # API/외부 연동 서비스
+  utils/                 # 확장(extension) 유틸리티
+  main.dart              # 부트스트랩 + 루트 위젯
+test/                    # 단위/위젯 테스트
+```
+
+### 계층 규칙
+
+1. `lib/core`는 다른 계층(`screens`/`services`/`models`)을 import 하지 않는다.
+2. `services`는 외부 연동 결과를 `Result<T>`로 감싸 반환하고, 예외를 직접 던지지 않는다.
+3. `screens`는 `AsyncState<T>`로 로딩/데이터/실패 상태를 명시적으로 분기한다.
+4. 사용자에게 노출되는 오류 메시지는 `AppError.userMessage`를 사용한다.
+5. 저장소 키/타임아웃 등 상수는 `lib/core/constants/app_constants.dart`에 모은다.
+
+## 오류 처리 모델
+
+모든 실패는 `AppError` 계층으로 표현합니다.
+
+| 오류 타입 | 사용 상황 |
+| --- | --- |
+| `NetworkError` | 네트워크 단절, 요청 시간 초과 |
+| `ApiError` | HTTP 오류 응답(4xx/5xx), API 규약 위반 |
+| `StorageError` | SharedPreferences 등 로컬 저장소 접근 실패 |
+| `AuthError` | 로그인/인증 실패, 세션 만료 |
+| `ValidationError` | 사용자 입력 검증 실패 |
+| `ParsingError` | JSON/날짜 등 데이터 파싱 실패 |
+| `UnknownError` | 분류되지 않은 예외 |
+
+- `ErrorMapper.toAppError(error, stackTrace: ...)`로 임의 예외를 `AppError`로 변환합니다.
+- `Result.guard` / `Result.guardAsync`로 예외를 `Failure`로 변환할 수 있습니다.
+- `Result.fold(onSuccess:, onFailure:)`로 실패 처리를 강제합니다.
+
+## 앱 시작 흐름
+
+1. `main()`이 `runZonedGuarded` 안에서 `_bootstrap()`을 실행합니다.
+2. `WidgetsFlutterBinding.ensureInitialized()` 후 Firebase 초기화를 시도하고,
+   실패하면 `AppError`를 `MyApp(bootstrapError: ...)`로 전달합니다.
+3. `MyApp`은 `AsyncState<String?>`로 세션(로그인 사용자 ID)을 로드합니다.
+   - 로딩 중: 로딩 화면
+   - 사용자 없음: `LoginScreen`
+   - 사용자 있음: `HomeScreen`
+   - 실패: 오류 메시지 + 재시도 버튼
+4. 로케일 변경은 `MyApp.of(context)?.setLocale(locale)`로 요청하고
+   `StorageKeys.appLocale`에 저장합니다.
+
+## 정적 분석 규칙
+
+`analysis_options.yaml`은 `flutter_lints`를 기반으로 다음을 추가로 강제합니다.
+
+- 비동기 안전성: `unawaited_futures`, `await_only_futures`, `cancel_subscriptions`, `close_sinks`
+- 오류 처리: `empty_catches`, `avoid_empty_else`, `only_throw_errors`, `throw_in_finally`
+- 일반 실수 방지: `always_declare_return_types`, `unnecessary_statements` 등
+- `missing_required_param` / `missing_return`은 경고가 아닌 **오류**로 처리
+
+`strict-casts`/`strict-inference`/`strict-raw-types`는 `dynamic` 기반 JSON 접근을
+정리한 뒤 후속 마일스톤에서 활성화합니다.
+
+## 테스트
+
+```bash
+flutter test                       # 전체 테스트
+flutter test test/core             # core 계층 테스트만 실행
+```
+
+`test/core`에는 오류 모델/매퍼, `Result`, `AsyncState`의 경계 조건 테스트가 있습니다.
+
+## 변경 이력
+
+자세한 변경 사항은 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.
