@@ -8,6 +8,21 @@ import 'package:app_for_traveler/core/errors/app_error.dart';
 /// [Place.fromJson]은 필수 필드/좌표 범위/타입을 검증하고,
 /// 선택 필드는 기본값으로 정규화해 UI가 예외 없이 동작하도록 돕는다.
 class Place {
+  /// 허용되는 최소 위도.
+  static const double minLatitude = -90;
+
+  /// 허용되는 최대 위도.
+  static const double maxLatitude = 90;
+
+  /// 허용되는 최소 경도.
+  static const double minLongitude = -180;
+
+  /// 허용되는 최대 경도.
+  static const double maxLongitude = 180;
+
+  /// 오류 메시지에 기록할 파싱 대상 이름.
+  static const String _source = 'Place';
+
   final String id;
   final String name;
   final LatLng location;
