@@ -42,8 +42,8 @@ class Place {
     required this.subcategory,
     this.isEncrypted = false,
     this.isFree = true, // 기본값은 무료
-    this.reviews = const [],
-    this.reports = const [],
+    List<Review> reviews = const <Review>[],
+    List<String> reports = const <String>[],
     this.isUserAdded = false,
   });
 }
