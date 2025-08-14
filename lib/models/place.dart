@@ -45,7 +45,71 @@ class Place {
     List<Review> reviews = const <Review>[],
     List<String> reports = const <String>[],
     this.isUserAdded = false,
-  });
+  })  : reviews = List<Review>.unmodifiable(reviews),
+        reports = List<String>.unmodifiable(reports);
+
+  /// JSON/맵 데이터로부터 [Place]를 생성한다.
+  ///
+  /// - 필수 필드(`id`, `name`, `category`, `subcategory`): 누락/공백/타입 불일치 시
+  ///   [ParsingError]를 던진다.
+  /// - 좌표(`latitude`, `longitude`): 숫자 또는 숫자 문자열만 허용하며,
+  ///   위도 `[-90, 90]`, 경도 `[-180, 180]` 범위를 벗어나거나 유한하지 않으면
+  ///   [ParsingError]를 던진다.
+  /// - 선택 필드(`isEncrypted`, `isFree`, `isUserAdded`, `reviews`, `reports`):
+  ///   타입이 잘못되어도 기본값으로 정규화한다.
+  /// - [id]가 주어지면 문서 ID처럼 맵에 없는 식별자를 우선 사용한다.
+  factory Place.fromJson(Map<String, dynamic> json, {String? id}) {
+    final String resolvedId = _resolveId(json, id);
+    final String name = _readRequiredString(json, 'name', source: _source);
+    final LatLng location = _readLocation(json, source: _source);
+    final String category =
+        _readRequiredString(json, 'category', source: _source);
+    final String subcategory =
+        _readRequiredString(json, 'subcategory', source: _source);
+
+    return Place(
+      id: resolvedId,
+      name: name,
+      location: location,
+      category: category,
+      subcategory: subcategory,
+      isEncrypted: _readBool(json['isEncrypted'], fallback: false),
+      isFree: _readBool(json['isFree'], fallback: true),
+      reviews: _readReviews(json['reviews']),
+      reports: _readStringList(json['reports']),
+      isUserAdded: _readBool(json['isUserAdded'], fallback: false),
+    );
+  }
+
+  /// 예외를 던지지 않고 파싱을 시도한다. 실패하면 `null`을 반환한다.
+  ///
+  /// Firestore 문서 목록처럼 일부 문서가 손상되어 있을 수 있는 경계에서 사용한다.
+  static Place? tryFromJson(Object? json, {String? id}) {
+    final Map<String, dynamic>? map = _asStringKeyedMap(json);
+    if (map == null) return null;
+    try {
+      return Place.fromJson(map, id: id);
+    } on AppError {
+      return null;
+    }
+  }
+
+  /// Firestore/외부 저장소에 저장할 수 있는 맵으로 직렬화한다.
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'name': name,
+        'latitude': location.latitude,
+        'longitude': location.longitude,
+        'category': category,
+        'subcategory': subcategory,
+        'isEncrypted': isEncrypted,
+        'isFree': isFree,
+        'reviews': reviews
+            .map((Review review) => review.toJson())
+            .toList(growable: false),
+        'reports': List<String>.of(reports),
+        'isUserAdded': isUserAdded,
+      };
 }
 
 class Review {
