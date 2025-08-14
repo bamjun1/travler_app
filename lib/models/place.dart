@@ -112,6 +112,9 @@ class Place {
       };
 }
 
+/// 장소에 등록된 사용자 리뷰.
+///
+/// [rating]은 `[0, 5]` 범위로, [likes]는 `0` 이상으로 생성 시점에 정규화된다.
 class Review {
   final String userId;
   final double rating;
