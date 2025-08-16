@@ -116,6 +116,59 @@ class Place {
 ///
 /// [rating]은 `[0, 5]` 범위로, [likes]는 `0` 이상으로 생성 시점에 정규화된다.
 class Review {
+  /// 오류 메시지에 기록할 파싱 대상 이름.
+  static const String _source = 'Review';
+
+  Review({
+    required this.userId,
+    required double rating,
+    required this.comment,
+    int likes = 0,
+  })  : rating = _normalizeRating(rating),
+        likes = _normalizeLikes(likes);
+
+  /// JSON/맵 데이터로부터 [Review]를 생성한다.
+  ///
+  /// [userId]는 비어 있지 않은 문자열이어야 하며, 그렇지 않으면
+  /// [ParsingError]를 던진다. 나머지 필드는 누락/타입 불일치 시에도
+  /// 안전한 기본값으로 정규화한다.
+  factory Review.fromJson(Map<String, dynamic> json) {
+    final Object? rawUserId = json['userId'];
+    if (rawUserId is! String) {
+      throw _error(
+        _source,
+        rawUserId == null
+            ? '필수 필드 "userId"이(가) 누락되었습니다.'
+            : '필드 "userId"은(는) 문자열이어야 하지만 ${rawUserId.runtimeType}을(를) 받았습니다.',
+      );
+    }
+    final String userId = rawUserId.trim();
+    if (userId.isEmpty) {
+      throw _error(_source, '필수 필드 "userId"이(가) 비어 있습니다.');
+    }
+
+    final Object? rawComment = json['comment'];
+    final String comment = rawComment is String ? rawComment.trim() : '';
+
+    return Review(
+      userId: userId,
+      rating: _parseRating(json['rating']),
+      comment: comment,
+      likes: _parseLikes(json['likes']),
+    );
+  }
+
+  /// 예외를 던지지 않고 파싱을 시도한다. 실패하면 `null`을 반환한다.
+  static Review? tryFromJson(Object? json) {
+    final Map<String, dynamic>? map = _asStringKeyedMap(json);
+    if (map == null) return null;
+    try {
+      return Review.fromJson(map);
+    } on AppError {
+      return null;
+    }
+  }
+
   final String userId;
   final double rating;
   final String comment;
