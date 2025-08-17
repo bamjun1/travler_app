@@ -174,10 +174,23 @@ class Review {
   final String comment;
   int likes;
 
-  Review({
-    required this.userId,
-    required this.rating,
-    required this.comment,
-    this.likes = 0,
+  /// 리뷰를 맵으로 직렬화한다.
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'userId': userId,
+        'rating': rating,
+        'comment': comment,
+        'likes': likes,
+      };
+}
+
+ParsingError _error(String source, String message, {Object? cause}) =>
+    ParsingError(message: message, source: source, cause: cause);
+
+/// `Map`을 `String` 키 기반 맵으로 변환한다. 맵이 아니면 `null`.
+Map<String, dynamic>? _asStringKeyedMap(Object? raw) {
+  if (raw is! Map) return null;
+  final Map<String, dynamic> result = <String, dynamic>{};
+  raw.forEach((Object? key, Object? value) {
+    result[key is String ? key : key.toString()] = value;
   });
 }
