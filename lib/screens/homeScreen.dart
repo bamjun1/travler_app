@@ -358,16 +358,15 @@ class _HomeContentState extends State<HomeContent> {
       QuerySnapshot placesSnapshot = await _firestore.collection('places').get();
       List<Map<String, dynamic>> places = placesSnapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
-        List<Review> reviews = [];
-        if (data['reviews'] != null) {
-          reviews = (data['reviews'] as List).map((reviewData) {
-            return Review(
-              userId: reviewData['userId'] as String,
-              rating: reviewData['rating']?.toDouble() ?? 0.0,
-              comment: reviewData['comment'] as String,
-              likes: reviewData['likes']?.toInt() ?? 0,
-            );
-          }).toList();
+        final List<Review> reviews = <Review>[];
+        final Object? rawReviews = data['reviews'];
+        if (rawReviews is List) {
+          for (final Object? rawReview in rawReviews) {
+            final Review? review = Review.tryFromJson(rawReview);
+            if (review != null) {
+              reviews.add(review);
+            }
+          }
         }
 
         double averageRating = reviews.isNotEmpty
