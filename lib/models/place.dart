@@ -193,4 +193,173 @@ Map<String, dynamic>? _asStringKeyedMap(Object? raw) {
   raw.forEach((Object? key, Object? value) {
     result[key is String ? key : key.toString()] = value;
   });
+  return result;
 }
+
+String _resolveId(Map<String, dynamic> json, String? overrideId) {
+  if (overrideId != null) {
+    final String trimmed = overrideId.trim();
+    if (trimmed.isNotEmpty) return trimmed;
+  }
+  return _readRequiredString(json, 'id', source: Place._source);
+}
+
+String _readRequiredString(
+  Map<String, dynamic> json,
+  String key, {
+  required String source,
+}) {
+  final Object? raw = json[key];
+  if (raw == null) {
+    throw _error(source, '필수 필드 "$key"이(가) 누락되었습니다.');
+  }
+  if (raw is! String) {
+    throw _error(
+      source,
+      '필드 "$key"은(는) 문자열이어야 하지만 ${raw.runtimeType}을(를) 받았습니다.',
+    );
+  }
+  final String value = raw.trim();
+  if (value.isEmpty) {
+    throw _error(source, '필수 필드 "$key"이(가) 비어 있습니다.');
+  }
+  return value;
+}
+
+LatLng _readLocation(Map<String, dynamic> json, {required String source}) {
+  final double latitude = _readCoordinate(
+    json['latitude'],
+    field: 'latitude',
+    min: Place.minLatitude,
+    max: Place.maxLatitude,
+    source: source,
+  );
+  final double longitude = _readCoordinate(
+    json['longitude'],
+    field: 'longitude',
+    min: Place.minLongitude,
+    max: Place.maxLongitude,
+    source: source,
+  );
+  return LatLng(latitude, longitude);
+}
+
+double _readCoordinate(
+  Object? raw, {
+  required String field,
+  required double min,
+  required double max,
+  required String source,
+}) {
+  if (raw == null) {
+    throw _error(source, '필수 좌표 필드 "$field"이(가) 누락되었습니다.');
+  }
+  final double? parsed = _parseFiniteDouble(raw);
+  if (parsed == null) {
+    throw _error(
+      source,
+      '좌표 필드 "$field"은(는) 유효한 숫자여야 하지만 '
+      '$raw(${raw.runtimeType})을(를) 받았습니다.',
+    );
+  }
+  if (parsed < min || parsed > max) {
+    throw _error(
+      source,
+      '좌표 필드 "$field"의 값 $parsed이(가) 허용 범위 [$min, $max]를 벗어났습니다.',
+    );
+  }
+  return parsed;
+}
+
+double? _parseFiniteDouble(Object? raw) {
+  double? value;
+  if (raw is num) {
+    value = raw.toDouble();
+  } else if (raw is String) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    value = double.tryParse(trimmed);
+  } else {
+    return null;
+  }
+  if (value == null || !value.isFinite) return null;
+  return value;
+}
+
+bool _readBool(Object? raw, {required bool fallback}) {
+  if (raw is bool) return raw;
+  if (raw is num) {
+    if (raw == 0) return false;
+    if (raw == 1) return true;
+    return fallback;
+  }
+  if (raw is String) {
+    switch (raw.trim().toLowerCase()) {
+      case 'true':
+      case '1':
+      case 'yes':
+      case 'y':
+      case 'on':
+        return true;
+      case 'false':
+      case '0':
+      case 'no':
+      case 'n':
+      case 'off':
+        return false;
+      default:
+        return fallback;
+    }
+  }
+  return fallback;
+}
+
+List<String> _readStringList(Object? raw) {
+  if (raw is! List) return const <String>[];
+  final List<String> result = raw
+      .whereType<String>()
+      .map((String item) => item.trim())
+      .where((String item) => item.isNotEmpty)
+      .toList(growable: false);
+  return List<String>.unmodifiable(result);
+}
+
+List<Review> _readReviews(Object? raw) {
+  if (raw is! List) return const <Review>[];
+  final List<Review> result = <Review>[];
+  for (final Object? item in raw) {
+    final Review? review = Review.tryFromJson(item);
+    if (review != null) {
+      result.add(review);
+    }
+  }
+  return List<Review>.unmodifiable(result);
+}
+
+double _parseRating(Object? raw) {
+  if (raw is num) return raw.toDouble();
+  if (raw is String) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty) return 0.0;
+    return double.tryParse(trimmed) ?? 0.0;
+  }
+  return 0.0;
+}
+
+int _parseLikes(Object? raw) {
+  if (raw is num) return raw.toInt();
+  if (raw is String) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty) return 0;
+    return int.tryParse(trimmed) ?? double.tryParse(trimmed)?.toInt() ?? 0;
+  }
+  return 0;
+}
+
+double _normalizeRating(double value) {
+  if (value.isNaN || value <= 0.0) return 0.0;
+  if (value >= 5.0) return 5.0;
+  return value;
+}
+
+int _normalizeLikes(int value) => value < 0 ? 0 : value;
