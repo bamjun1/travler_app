@@ -2,6 +2,7 @@ import 'dart:async'; // Future.delayed를 위해 필요
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:app_for_traveler/models/place.dart'; // Place 모델 클래스 임포트
+import 'package:app_for_traveler/core/logging/app_logger.dart'; // 태그 기반 로깅 파사드
 import 'package:app_for_traveler/services/kakao_api_service.dart'; // Kakao API 서비스 임포트
 import 'package:geolocator/geolocator.dart'; // 위치 정보 임포트
 import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore 임포트
