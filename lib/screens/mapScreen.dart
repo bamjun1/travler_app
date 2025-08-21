@@ -274,18 +274,14 @@ class _MapScreenState extends State<MapScreen> {
 
       final userPlacesSnapshot = await _firestore.collection('places').get();
 
-      final userPlaces = userPlacesSnapshot.docs.map((doc) {
-        final data = doc.data();
-        List<Review> reviews = [];
-        if (data['reviews'] != null) {
-          reviews = (data['reviews'] as List).map((reviewData) {
-            return Review(
-              userId: reviewData['userId'] as String,
-              rating: reviewData['rating']?.toDouble() ?? 0.0,
-              comment: reviewData['comment'] as String,
-              likes: reviewData['likes']?.toInt() ?? 0,
-            );
-          }).toList();
+      final List<Place> userPlaces = <Place>[];
+      for (final doc in userPlacesSnapshot.docs) {
+        final Place? place = Place.tryFromJson(doc.data(), id: doc.id);
+        if (place == null) {
+          AppLogger.forTag('MapScreen').warning(
+            '장소 문서를 파싱하지 못해 건너뜁니다: ${doc.id}',
+          );
+          continue;
         }
 
         return Place(
