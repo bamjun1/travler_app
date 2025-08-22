@@ -283,24 +283,8 @@ class _MapScreenState extends State<MapScreen> {
           );
           continue;
         }
-
-        return Place(
-          id: doc.id,
-          name: data['name'] as String,
-          location: LatLng(
-            (data['latitude'] as num).toDouble(),
-            (data['longitude'] as num).toDouble(),
-          ),
-          // 중요: Firestore에 저장된 category와 subcategory는 영어 키여야 합니다.
-          category: data['category'] as String,
-          subcategory: data['subcategory'] as String,
-          isEncrypted: data['isEncrypted'] as bool? ?? false,
-          isFree: data['isFree'] as bool? ?? true,
-          isUserAdded: data['isUserAdded'] as bool? ?? false,
-          reviews: reviews,
-          reports: data['reports'] != null ? List<String>.from(data['reports']) : [],
-        );
-      }).toList();
+        userPlaces.add(place);
+      }
 
       if (mounted) {
         setState(() {
