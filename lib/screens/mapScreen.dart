@@ -672,16 +672,18 @@ class _MapScreenState extends State<MapScreen> {
                       );
 
                       DocumentSnapshot doc = await _firestore.collection('places').doc(place.id).get();
-                      List<Review> reviews = [];
-                      if (doc.exists && (doc.data() as Map<String, dynamic>)['reviews'] != null) {
-                        reviews = (doc.data() as Map<String, dynamic>)['reviews'].map<Review>((reviewData) {
-                          return Review(
-                            userId: reviewData['userId'] as String,
-                            rating: reviewData['rating']?.toDouble() ?? 0.0,
-                            comment: reviewData['comment'] as String,
-                            likes: reviewData['likes']?.toInt() ?? 0,
-                          );
-                        }).toList();
+                      final List<Review> reviews = <Review>[];
+                      if (doc.exists) {
+                        final Object? rawReviews =
+                            (doc.data() as Map<String, dynamic>?)?['reviews'];
+                        if (rawReviews is List) {
+                          for (final Object? rawReview in rawReviews) {
+                            final Review? review = Review.tryFromJson(rawReview);
+                            if (review != null) {
+                              reviews.add(review);
+                            }
+                          }
+                        }
                       }
 
                       reviews.add(newReview);
