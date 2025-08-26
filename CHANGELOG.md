@@ -17,6 +17,15 @@
   - `core/logging/app_logger.dart`: 태그 기반 로깅 파사드 `AppLogger`
   - `core/core.dart`: core 공개 API barrel
 - `test/core` 단위 테스트 추가 (`AppError`/`ErrorMapper`, `Result`, `AsyncState`)
+- `lib/models/place.dart` 방어적 JSON 파싱/직렬화 도입
+  - `Place.fromJson` / `Place.toJson` / `Place.tryFromJson`
+  - `Review.fromJson` / `Review.toJson` / `Review.tryFromJson`
+  - 필수 필드(`id`, `name`, `latitude`, `longitude`, `category`, `subcategory`) 누락·공백·타입 오류 검증
+  - 위도 `[-90, 90]` / 경도 `[-180, 180]` 범위 및 유한값 검증
+  - 선택 필드(`isEncrypted`, `isFree`, `isUserAdded`, `reviews`, `reports`) 기본값 정규화와 손상된 리뷰 항목 건너뛰기
+  - `reviews`/`reports` 불변 목록화, `Review.rating`(`0~5`)·`likes`(`0` 이상) 정규화
+- `test/models/place_test.dart` 단위 테스트 추가
+  - 정상 입력, 필수 필드 누락, 좌표 범위 초과, 잘못된 타입, `tryFromJson`, `toJson` 왕복 직렬화 검증
 - README에 프로젝트 구조, 계층 규칙, 오류 처리 모델, 앱 시작 흐름, 정적 분석 규칙 문서화
 - CHANGELOG 파일 도입
 
