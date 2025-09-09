@@ -37,6 +37,10 @@
   - 세션 상태를 `AsyncState<String?>`로 관리(로딩/로그인/홈/오류 분기)
   - 저장소 접근을 `Result` + `StorageError`로 래핑하고 저장소 키를 `StorageKeys` 상수로 대체
   - `MyApp.of(context)`가 공개 인터페이스 `LocaleController`를 반환하도록 변경
+- `lib/screens/mapScreen.dart`, `lib/screens/homeScreen.dart`의 Firestore 장소/리뷰 파싱을
+  `Place.tryFromJson` / `Review.tryFromJson`으로 전환
+  - 손상된 장소 문서는 건너뛰고 `AppLogger`로 경고를 남겨 전체 데이터 로딩이 실패하지 않도록 개선
+  - 리뷰 항목의 타입 캐스팅 예외(`TypeError`) 제거
 - `analysis_options.yaml` lint 강화
   - 오류 처리/비동기 안전성/일반 실수 방지 규칙 추가
   - `missing_required_param`, `missing_return`을 오류로 승격, 생성 코드/`lib/l10n` 분석 제외
