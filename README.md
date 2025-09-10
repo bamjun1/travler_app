@@ -73,6 +73,20 @@ test/                    # 단위/위젯 테스트
 - `Result.guard` / `Result.guardAsync`로 예외를 `Failure`로 변환할 수 있습니다.
 - `Result.fold(onSuccess:, onFailure:)`로 실패 처리를 강제합니다.
 
+## 도메인 모델 (`lib/models/place.dart`)
+
+`Place`와 `Review`는 Firestore 문서/외부 API 응답을 방어적으로 파싱합니다.
+
+- `Place.fromJson(json, {id})`: 필수 필드(`id`, `name`, `latitude`, `longitude`, `category`, `subcategory`)가
+  누락/공백이거나 타입이 다르면 `ParsingError`를 던집니다. 좌표는 유한한 숫자(또는 숫자 문자열)여야 하며
+  위도 `[-90, 90]`, 경도 `[-180, 180]` 범위를 벗어나면 실패합니다.
+- 선택 필드(`isEncrypted`, `isFree`, `isUserAdded`, `reviews`, `reports`)는 타입이 잘못되어도
+  기본값으로 정규화하며, 손상된 리뷰 항목은 건너뜁니다.
+- `Place.tryFromJson` / `Review.tryFromJson`은 예외 대신 `null`을 반환하므로 목록 로딩 경계에서 사용합니다.
+- `toJson()`은 Firestore 저장 형식(`latitude`/`longitude` 평면 필드, `reviews` 배열)과 동일한 맵을 반환합니다.
+- `reviews`/`reports`는 불변 목록이며, `Review.rating`은 `0~5`, `likes`는 `0` 이상으로 정규화됩니다.
+- 파싱 실패는 `ParsingError(source: 'Place' | 'Review')`로 표현되어 `Result`/`AsyncState` 흐름과 일관됩니다.
+
 ## 앱 시작 흐름
 
 1. `main()`이 `runZonedGuarded` 안에서 `_bootstrap()`을 실행합니다.
