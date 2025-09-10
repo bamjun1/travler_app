@@ -53,6 +53,7 @@ test/                    # 단위/위젯 테스트
 3. `screens`는 `AsyncState<T>`로 로딩/데이터/실패 상태를 명시적으로 분기한다.
 4. 사용자에게 노출되는 오류 메시지는 `AppError.userMessage`를 사용한다.
 5. 저장소 키/타임아웃 등 상수는 `lib/core/constants/app_constants.dart`에 모은다.
+6. `models`는 `core`의 오류 타입(`ParsingError` 등)에만 의존하고 `screens`/`services`를 import 하지 않는다.
 
 ## 오류 처리 모델
 
