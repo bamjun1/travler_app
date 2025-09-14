@@ -121,6 +121,8 @@ flutter test test/models           # 모델 테스트만 실행
 ```
 
 `test/core`에는 오류 모델/매퍼, `Result`, `AsyncState`의 경계 조건 테스트가 있습니다.
+`test/models/place_test.dart`에는 `Place`/`Review`의 정상 입력, 필수 필드 누락, 좌표 범위 초과,
+타입 오류, 방어적 정규화, JSON 왕복 직렬화 테스트가 있습니다.
 
 ## 변경 이력
 
