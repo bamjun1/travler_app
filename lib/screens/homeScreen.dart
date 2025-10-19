@@ -6,6 +6,7 @@ import 'package:app_for_traveler/screens/boardScreen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:app_for_traveler/models/place.dart';
 import 'dart:async';
+import 'package:app_for_traveler/core/core.dart';
 import 'package:app_for_traveler/services/disaster_api_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -87,17 +88,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _startDisasterCheckTimer() {
     _disasterCheckTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
-      try {
-        final disasters = await DisasterApiService.fetchTodayDisasterMessages();
-        for (final item in disasters) {
-          final int sn = item['sn'];
-          final String msg = item['msg'];
+      final Result<List<Map<String, dynamic>>> result =
+          await DisasterApiService().fetchTodayDisasterMessages();
+      final List<Map<String, dynamic>> disasters = result.getOrElse((error) {
+        AppLogger.forTag('HomeScreen').warning('재난 문자 확인 실패', error);
+        return <Map<String, dynamic>>[];
+      });
 
-          if (!_shownDisasterSNs.contains(sn)) {
-            _shownDisasterSNs.add(sn);
-            await _saveShownDisasterSNs();
-            if (mounted) _showDisasterAlert(msg);
-          }
+      for (final item in disasters) {
+        final int sn = item['sn'];
+        final String msg = item['msg'];
+
+        if (!_shownDisasterSNs.contains(sn)) {
+          _shownDisasterSNs.add(sn);
+          await _saveShownDisasterSNs();
+          if (mounted) _showDisasterAlert(msg);
         }
       } catch (e) {
         print('재난 문자 확인 중 오류: $e');
