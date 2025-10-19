@@ -15,8 +15,17 @@ abstract final class AppConstants {
   /// HTTP 요청 기본 타임아웃.
   static const Duration requestTimeout = Duration(seconds: 15);
 
+  /// 재난문자 API 요청 타임아웃.
+  static const Duration disasterApiTimeout = Duration(seconds: 15);
+
+  /// 카카오맵/번역 API 요청 타임아웃.
+  static const Duration kakaoApiTimeout = Duration(seconds: 10);
+
   /// 재난문자 API 페이지 크기.
   static const int disasterMessagePageSize = 10;
+
+  /// 카카오맵 페이지네이션 최대 페이지 수(무한 루프 방지).
+  static const int kakaoMaxPage = 45;
 
   /// 재난문자 캐시 유효 시간.
   static const Duration disasterMessageCacheTtl = Duration(minutes: 5);
