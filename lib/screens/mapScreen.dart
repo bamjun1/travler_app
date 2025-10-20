@@ -2,7 +2,7 @@ import 'dart:async'; // Future.delayed를 위해 필요
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:app_for_traveler/models/place.dart'; // Place 모델 클래스 임포트
-import 'package:app_for_traveler/core/logging/app_logger.dart'; // 태그 기반 로깅 파사드
+import 'package:app_for_traveler/core/core.dart'; // 오류/결과/로깅 코어 타입
 import 'package:app_for_traveler/services/kakao_api_service.dart'; // Kakao API 서비스 임포트
 import 'package:geolocator/geolocator.dart'; // 위치 정보 임포트
 import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore 임포트
@@ -219,6 +219,22 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _setKakaoDataSynced() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('kakao_data_synced', true);
+  }
+
+  // _fetchAndSyncPlaces: 카카오 API 조회 결과를 검증하고 Firestore에 동기화
+  Future<void> _fetchAndSyncPlaces(
+    Future<Result<List<Place>>> Function() fetch,
+    AppLocalizations l10n,
+    String progressMessage,
+  ) async {
+    if (mounted) setState(() => _syncProgressMessage = progressMessage);
+    final Result<List<Place>> result = await fetch();
+    if (result.isFailure) {
+      final AppError error = result.errorOrNull!;
+      AppLogger.forTag('MapScreen').warning('카카오 장소 동기화 실패: $progressMessage', error);
+      throw error;
+    }
+    await _syncKakaoDataToFirestore(result.getOrThrow());
   }
 
   // _fetchData: Kakao API 및 Firestore에서 장소 데이터 가져오기
