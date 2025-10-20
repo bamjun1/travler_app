@@ -104,8 +104,6 @@ class _HomeScreenState extends State<HomeScreen> {
           await _saveShownDisasterSNs();
           if (mounted) _showDisasterAlert(msg);
         }
-      } catch (e) {
-        print('재난 문자 확인 중 오류: $e');
       }
     });
   }
@@ -132,7 +130,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final savedTimeMap = prefs.getString('sn_time_map');
     final timeMap = savedTimeMap != null ? jsonDecode(savedTimeMap) as Map<String, dynamic> : {};
 
-    final disasters = await DisasterApiService.fetchTodayDisasterMessages();
+    final Result<List<Map<String, dynamic>>> result =
+        await DisasterApiService().fetchTodayDisasterMessages();
+    final List<Map<String, dynamic>> disasters = result.getOrElse((error) {
+      AppLogger.forTag('HomeScreen').warning('재난 문자 목록 로드 실패', error);
+      return <Map<String, dynamic>>[];
+    });
 
     for (var d in disasters) {
       final snStr = d['sn'].toString();
