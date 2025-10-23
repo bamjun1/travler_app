@@ -253,37 +253,46 @@ class _MapScreenState extends State<MapScreen> {
       if (!isSynced) {
         final kakaoApiService = KakaoApiService();
 
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingHospitals);
-        final hospitals = await kakaoApiService.fetchHospitals();
-        await _syncKakaoDataToFirestore(hospitals);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingPharmacies);
-        final pharmacies = await kakaoApiService.fetchPharmacies();
-        await _syncKakaoDataToFirestore(pharmacies);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingPoliceStations);
-        final policeStations = await kakaoApiService.fetchPoliceStations();
-        await _syncKakaoDataToFirestore(policeStations);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingATMs);
-        final atms = await kakaoApiService.fetchAtms();
-        await _syncKakaoDataToFirestore(atms);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingBanks);
-        final banks = await kakaoApiService.fetchBanks();
-        await _syncKakaoDataToFirestore(banks);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingCurrencyExchanges);
-        final currencyExchanges = await kakaoApiService.fetchCurrencyExchanges();
-        await _syncKakaoDataToFirestore(currencyExchanges);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingPublicToilets);
-        final publicToilets = await kakaoApiService.fetchPublicToilets();
-        await _syncKakaoDataToFirestore(publicToilets);
-
-        if (mounted) setState(() => _syncProgressMessage = l10n.syncingLockers);
-        final lockers = await kakaoApiService.fetchLockers();
-        await _syncKakaoDataToFirestore(lockers);
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchHospitals(),
+          l10n,
+          l10n.syncingHospitals,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchPharmacies(),
+          l10n,
+          l10n.syncingPharmacies,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchPoliceStations(),
+          l10n,
+          l10n.syncingPoliceStations,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchAtms(),
+          l10n,
+          l10n.syncingATMs,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchBanks(),
+          l10n,
+          l10n.syncingBanks,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchCurrencyExchanges(),
+          l10n,
+          l10n.syncingCurrencyExchanges,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchPublicToilets(),
+          l10n,
+          l10n.syncingPublicToilets,
+        );
+        await _fetchAndSyncPlaces(
+          () => kakaoApiService.fetchLockers(),
+          l10n,
+          l10n.syncingLockers,
+        );
 
         await _setKakaoDataSynced();
       }
@@ -327,6 +336,8 @@ class _MapScreenState extends State<MapScreen> {
         await _moveToSelectedPlace(widget.selectedPlaceId!);
       }
     } catch (e) {
+      final AppError error = ErrorMapper.toAppError(e);
+      AppLogger.forTag('MapScreen').error('장소 데이터 로드 실패', error);
       if (mounted) {
         setState(() {
           _isLoading = false;
