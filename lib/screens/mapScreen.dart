@@ -344,7 +344,7 @@ class _MapScreenState extends State<MapScreen> {
         });
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.dataSyncError(e.toString()))),
+            SnackBar(content: Text(AppLocalizations.of(context)!.dataSyncError(error.userMessage))),
           );
         }
       }
