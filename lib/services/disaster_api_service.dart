@@ -4,35 +4,161 @@ import 'package:app_for_traveler/core/core.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 
+/// 재난문자 API(DSSP-IF-00247)를 호출해 오늘의 재난문자를 조회하는 서비스.
+///
+/// 외부 API 오류/시간 초과/빈 응답/잘못된 JSON을 모두 [Result] 실패 값으로
+/// 변환하며 예외를 호출자에게 전파하지 않는다.
 class DisasterApiService {
-  static const String _apiKey = '9UR9VNA127E8IFG3';
-  static const String _baseUrl = 'https://www.safetydata.go.kr/V2/api/DSSP-IF-00247';
+  DisasterApiService({
+    http.Client? client,
+    Duration timeout = AppConstants.disasterApiTimeout,
+    String? apiKey,
+    DateTime Function()? clock,
+  })  : _client = client,
+        _timeout = timeout,
+        _apiKey = apiKey ?? defaultApiKey,
+        _now = clock ?? DateTime.now;
 
-  static Future<List<Map<String, dynamic>>> fetchTodayDisasterMessages() async {
-    final now = DateTime.now();
-    final date = '${now.year}${_twoDigits(now.month)}${_twoDigits(now.day)}';
+  /// 재난문자 API 기본 엔드포인트.
+  static const String baseUrl =
+      'https://www.safetydata.go.kr/V2/api/DSSP-IF-00247';
 
-    final uri = Uri.parse('$_baseUrl'
-        '?serviceKey=$_apiKey'
-        '&numOfRows=10'
-        '&pageNo=1'
-        '&returnType=json'
-        '&crtDt=$date');
+  /// 컴파일 타임에 `--dart-define=DISASTER_API_KEY=...`로 주입 가능한 서비스 키.
+  ///
+  /// 기본값은 로컬 개발/데모용이며 운영 배포에서는 반드시 주입해야 한다.
+  static const String defaultApiKey = String.fromEnvironment(
+    'DISASTER_API_KEY',
+    defaultValue: '9UR9VNA127E8IFG3',
+  );
 
-    final response = await http.get(uri);
+  static final DateFormat _timestampFormat = DateFormat('yyyy/MM/dd HH:mm:ss');
+  static final AppLogger _logger = AppLogger.forTag('DisasterApiService');
 
-    if (response.statusCode == 200) {
-      final decodedBody = const Utf8Decoder(allowMalformed: true).convert(response.bodyBytes);
-      final data = jsonDecode(decodedBody);
+  /// 주입된 클라이언트가 없으면 요청마다 `http` 패키지가 클라이언트를 생성/종료한다.
+  final http.Client? _client;
+  final Duration _timeout;
+  final String _apiKey;
+  final DateTime Function() _now;
 
-      final List<dynamic> items = data['body'] ?? [];
+  /// [date](기본: 현재 날짜)의 재난문자 목록을 조회한다.
+  ///
+  /// 성공 시 `sn`, `msg`, `timestamp` 키를 가진 맵 목록을 반환한다.
+  /// 실패 시 [ValidationError]/[NetworkError]/[ApiError]/[ParsingError]를
+  /// 담은 [Failure]를 반환한다.
+  Future<Result<List<Map<String, dynamic>>>> fetchTodayDisasterMessages({
+    DateTime? date,
+  }) {
+    return Result.guardAsync<List<Map<String, dynamic>>>(() async {
+      final String serviceKey = _normalizeServiceKey(_apiKey);
+      if (serviceKey.isEmpty) {
+        throw const ValidationError(
+          message: '재난문자 API 키가 설정되지 않았습니다.',
+          field: 'serviceKey',
+        );
+      }
 
-      return items.map((item) {
-        DateTime parsedTime;
-        try {
-          parsedTime = DateFormat('yyyy/MM/dd HH:mm:ss').parse(item['CRT_DT'] ?? '');
-        } catch (_) {
-          parsedTime = DateTime.now();
+      final DateTime targetDate = date ?? _now();
+      final Uri uri = Uri.parse(baseUrl).replace(queryParameters: <String, String>{
+        'serviceKey': serviceKey,
+        'numOfRows': AppConstants.disasterMessagePageSize.toString(),
+        'pageNo': '1',
+        'returnType': 'json',
+        'crtDt': _formatDate(targetDate),
+      });
+
+      final http.Response response = await _get(
+        uri,
+        headers: const <String, String>{'Accept': 'application/json'},
+      );
+
+      if (response.statusCode != 200) {
+        throw ApiError(
+          message: '재난문자 API 오류: HTTP ${response.statusCode}',
+          statusCode: response.statusCode,
+          endpoint: baseUrl,
+        );
+      }
+
+      final String body = const Utf8Decoder(allowMalformed: true)
+          .convert(response.bodyBytes)
+          .trim();
+      if (body.isEmpty) {
+        throw const ParsingError(
+          message: '재난문자 API 응답이 비어 있습니다.',
+          source: 'disaster_messages',
+        );
+      }
+
+      final dynamic decoded;
+      try {
+        decoded = jsonDecode(body);
+      } on FormatException catch (error, stackTrace) {
+        throw ParsingError(
+          message: '재난문자 API 응답 형식이 올바르지 않습니다: ${error.message}',
+          cause: error,
+          stackTrace: stackTrace,
+          source: 'disaster_messages',
+        );
+      }
+
+      if (decoded is! Map) {
+        throw const ParsingError(
+          message: '재난문자 API 응답이 JSON 객체가 아닙니다.',
+          source: 'disaster_messages',
+        );
+      }
+
+      final Map<dynamic, dynamic> payload = decoded;
+      final dynamic header = payload['header'];
+      if (header is Map) {
+        final String resultCode = header['resultCode']?.toString().trim() ?? '';
+        if (resultCode == '03') {
+          // NODATA_ERROR: 해당 날짜에 재난문자가 없는 정상 응답.
+          return <Map<String, dynamic>>[];
+        }
+        if (resultCode.isNotEmpty && resultCode != '00') {
+          final String resultMsg = header['resultMsg']?.toString().trim() ?? '';
+          throw ApiError(
+            message: '재난문자 API 오류 응답[$resultCode] ${resultMsg.trim()}'.trim(),
+            statusCode: response.statusCode,
+            endpoint: baseUrl,
+          );
+        }
+      }
+
+      final dynamic rawBody = payload['body'];
+      if (rawBody is! List) {
+        throw const ParsingError(
+          message: '재난문자 API 응답에 body 목록이 없습니다.',
+          source: 'disaster_messages',
+        );
+      }
+
+      final List<Map<String, dynamic>> messages = <Map<String, dynamic>>[];
+      for (int index = 0; index < rawBody.length; index++) {
+        final dynamic rawItem = rawBody[index];
+        if (rawItem is! Map) {
+          throw ParsingError(
+            message: '재난문자 항목[$index]이(가) 객체가 아닙니다.',
+            source: 'disaster_messages',
+          );
+        }
+
+        final Map<dynamic, dynamic> item = rawItem;
+        final dynamic rawMessage = item['MSG_CN'];
+        if (rawMessage is! String || rawMessage.trim().isEmpty) {
+          throw ParsingError(
+            message: '재난문자 항목[$index]의 MSG_CN이(가) 비어 있습니다.',
+            source: 'disaster_messages',
+          );
+        }
+
+        final int? sn = _parseSerialNumber(item['SN']);
+        if (sn == null) {
+          throw ParsingError(
+            message: '재난문자 항목[$index]의 SN을 해석할 수 없습니다.',
+            source: 'disaster_messages',
+          );
         }
 
         return {
