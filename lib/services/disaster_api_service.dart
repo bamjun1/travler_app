@@ -161,14 +161,55 @@ class DisasterApiService {
           );
         }
 
-        return {
-          'sn': item['SN'] ?? 0,
-          'msg': item['MSG_CN'] ?? '',
-          'timestamp': parsedTime,
-        };
-      }).toList();
+        messages.add(<String, dynamic>{
+          'sn': sn,
+          'msg': rawMessage,
+          'timestamp': _parseTimestamp(item['CRT_DT']),
+        });
+      }
+
+      return messages;
+    });
+  }
+
+  Future<http.Response> _get(Uri uri, Map<String, String> headers) {
+    final http.Client? client = _client;
+    final Future<http.Response> request = client == null
+        ? http.get(uri, headers: headers)
+        : client.get(uri, headers: headers);
+    return request.timeout(_timeout);
+  }
+
+  int? _parseSerialNumber(Object? rawValue) {
+    if (rawValue is int) return rawValue;
+    if (rawValue is num) return rawValue.toInt();
+    if (rawValue is String) return int.tryParse(rawValue.trim());
+    return null;
+  }
+
+  /// data.go.kr 서비스 키는 URL 인코딩된 형태로 배포되는 경우가 있어
+  /// 쿼리 파라미터 인코딩 전에 디코딩된 원본 키로 정규화한다.
+  String _normalizeServiceKey(String rawKey) {
+    final String trimmed = rawKey.trim();
+    if (!trimmed.contains('%')) return trimmed;
+    try {
+      return Uri.decodeComponent(trimmed);
+    } catch (_) {
+      return trimmed;
+    }
+  }
+
+  DateTime _parseTimestamp(Object? rawValue) {
+    if (rawValue is String && rawValue.trim().isNotEmpty) {
+      try {
+        return _timestampFormat.parseStrict(rawValue.trim());
+      } on FormatException {
+        _logger.warning(
+          '재난문자 CRT_DT 형식을 해석하지 못해 현재 시각으로 대체합니다: $rawValue',
+        );
+      }
     } else {
-      throw Exception('재난문자 API 오류: ${response.statusCode}');
+      _logger.warning('재난문자 CRT_DT 값이 없어 현재 시각으로 대체합니다.');
     }
   }
 
