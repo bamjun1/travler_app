@@ -211,7 +211,11 @@ class DisasterApiService {
     } else {
       _logger.warning('재난문자 CRT_DT 값이 없어 현재 시각으로 대체합니다.');
     }
+    return _now();
   }
 
-  static String _twoDigits(int n) => n.toString().padLeft(2, '0');
+  String _formatDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}${_twoDigits(date.month)}${_twoDigits(date.day)}';
+
+  static String _twoDigits(int value) => value.toString().padLeft(2, '0');
 }
