@@ -1,7 +1,9 @@
 import 'dart:convert';
-import 'package:http/http.dart' as http;
+
+import 'package:app_for_traveler/core/core.dart';
 import 'package:app_for_traveler/models/place.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:http/http.dart' as http;
 
 // Kakao API를 통해 장소 데이터를 가져오는 서비스 클래스
 // 역할: 카카오맵 API 호출로 병원, 약국, 경찰서 등 장소 데이터 제공
