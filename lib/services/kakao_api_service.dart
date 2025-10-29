@@ -5,17 +5,42 @@ import 'package:app_for_traveler/models/place.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:http/http.dart' as http;
 
-// Kakao API를 통해 장소 데이터를 가져오는 서비스 클래스
-// 역할: 카카오맵 API 호출로 병원, 약국, 경찰서 등 장소 데이터 제공
+/// Kakao 로컬 API를 통해 주변 장소 데이터를 조회하는 서비스.
+///
+/// 모든 조회 메서드는 [Result]를 반환한다. HTTP 오류, 타임아웃, 빈 응답,
+/// 잘못된 JSON 구조는 [Failure]로 변환되고, 문서 단위의 손상된 항목은
+/// 경고 로그를 남긴 뒤 건너뛴다.
 class KakaoApiService {
-  static const String kakaoApiKey = '008935e7ada68384e86fbd19dcb8fc10'; // Kakao API 키
-  static const String categoryBaseUrl = 'https://dapi.kakao.com/v2/local/search/category.json'; // 카테고리 검색 URL
-  static const String keywordBaseUrl = 'https://dapi.kakao.com/v2/local/search/keyword.json'; // 키워드 검색 URL
+  KakaoApiService({
+    http.Client? client,
+    Duration timeout = AppConstants.kakaoApiTimeout,
+    String? apiKey,
+  })  : _client = client,
+        _timeout = timeout,
+        _apiKey = apiKey ?? kakaoApiKey;
 
-  // fetchHospitals: 병원 위치 데이터 가져오기
-  // 역할: 카테고리 API로 병원 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchHospitals() async {
+  /// 컴파일 타임에 `--dart-define=KAKAO_REST_API_KEY=...`로 주입 가능한 REST API 키.
+  ///
+  /// 기본값은 로컬 개발/데모용이며 운영 배포에서는 반드시 주입해야 한다.
+  static const String kakaoApiKey = String.fromEnvironment(
+    'KAKAO_REST_API_KEY',
+    defaultValue: '008935e7ada68384e86fbd19dcb8fc10',
+  );
+
+  static const String categoryBaseUrl =
+      'https://dapi.kakao.com/v2/local/search/category.json';
+  static const String keywordBaseUrl =
+      'https://dapi.kakao.com/v2/local/search/keyword.json';
+
+  static final AppLogger _logger = AppLogger.forTag('KakaoApiService');
+
+  /// 주입된 클라이언트가 없으면 요청마다 `http` 패키지가 클라이언트를 생성/종료한다.
+  final http.Client? _client;
+  final Duration _timeout;
+  final String _apiKey;
+
+  /// 병원(HP8) 위치 데이터를 조회한다.
+  Future<Result<List<Place>>> fetchHospitals() {
     return _fetchPlacesByCategory('HP8', '응급 & 안전', '병원 위치');
   }
 
