@@ -44,17 +44,13 @@ class KakaoApiService {
     return _fetchPlacesByCategory('HP8', '응급 & 안전', '병원 위치');
   }
 
-  // fetchPharmacies: 약국 위치 데이터 가져오기
-  // 역할: 카테고리 API로 약국 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchPharmacies() async {
+  /// 약국(PM9) 위치 데이터를 조회한다.
+  Future<Result<List<Place>>> fetchPharmacies() {
     return _fetchPlacesByCategory('PM9', '응급 & 안전', '약국 위치');
   }
 
-  // fetchPoliceStations: 경찰서/파출소 데이터 가져오기
-  // 역할: 카테고리 API로 경찰서 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchPoliceStations() async {
+  /// 경찰서/파출소(PO3) 위치 데이터를 조회한다.
+  Future<Result<List<Place>>> fetchPoliceStations() {
     return _fetchPlacesByCategory('PO3', '응급 & 안전', '경찰서/파출소');
   }
 
