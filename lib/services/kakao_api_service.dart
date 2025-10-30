@@ -54,17 +54,13 @@ class KakaoApiService {
     return _fetchPlacesByCategory('PO3', '응급 & 안전', '경찰서/파출소');
   }
 
-  // fetchAtms: ATM 위치 데이터 가져오기
-  // 역할: 카테고리 API로 ATM 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchAtms() async {
+  /// ATM(AT4) 위치 데이터를 조회한다.
+  Future<Result<List<Place>>> fetchAtms() {
     return _fetchPlacesByCategory('AT4', '금융 & 환전', 'ATM기 위치');
   }
 
-  // fetchBanks: 은행 위치 데이터 가져오기
-  // 역할: 카테고리 API로 은행 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchBanks() async {
+  /// 은행(BK9) 위치 데이터를 조회한다.
+  Future<Result<List<Place>>> fetchBanks() {
     return _fetchPlacesByCategory('BK9', '금융 & 환전', '은행 위치');
   }
 
