@@ -64,17 +64,13 @@ class KakaoApiService {
     return _fetchPlacesByCategory('BK9', '금융 & 환전', '은행 위치');
   }
 
-  // fetchCurrencyExchanges: 환전소 위치 데이터 가져오기
-  // 역할: 키워드 API로 환전소 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchCurrencyExchanges() async {
+  /// 환전소 위치 데이터를 키워드 검색으로 조회한다.
+  Future<Result<List<Place>>> fetchCurrencyExchanges() {
     return _fetchPlacesByKeyword('환전소', '금융 & 환전', '환전소 위치');
   }
 
-  // fetchPublicToilets: 공중 화장실 데이터 가져오기
-  // 역할: 키워드 API로 공중 화장실 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchPublicToilets() async {
+  /// 공중 화장실 위치 데이터를 키워드 검색으로 조회한다.
+  Future<Result<List<Place>>> fetchPublicToilets() {
     return _fetchPlacesByKeyword('공중 화장실', '편의시설', '공중 화장실');
   }
 
