@@ -96,44 +96,33 @@ class KakaoApiService {
       );
     }
 
-        print('카카오맵 API 응답 상태 코드: ${response.statusCode}');
-        print('카카오맵 API 응답 데이터: ${response.body}');
+    return _fetchPagedPlaces(
+      endpoint: categoryBaseUrl,
+      queryBuilder: (int page) => <String, String>{
+        'category_group_code': normalizedCode,
+        'page': page.toString(),
+      },
+      category: category,
+      subcategory: subcategory,
+      source: 'category:$normalizedCode',
+    );
+  }
 
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final List<dynamic> documents = data['documents'];
-          print('$subcategory 데이터 개수 (페이지 $page): ${documents.length}');
-
-          final places = documents.map((doc) {
-            return Place(
-              id: doc['id'],
-              name: doc['place_name'],
-              location: LatLng(
-                double.parse(doc['y']),
-                double.parse(doc['x']),
-              ),
-              category: category,
-              subcategory: subcategory,
-              isEncrypted: false,
-              isUserAdded: false,
-            );
-          }).toList();
-
-          allPlaces.addAll(places);
-
-          final meta = data['meta'];
-          hasMore = meta['is_end'] == false && page < 45;
-          page++;
-        } else {
-          throw Exception('카카오맵 API 호출 실패: ${response.statusCode}');
-        }
-      }
-
-      print('$subcategory 총 데이터 개수: ${allPlaces.length}');
-      return allPlaces;
-    } catch (e) {
-      print('$subcategory 데이터 로드 실패: $e');
-      return [];
+  Future<Result<List<Place>>> _fetchPlacesByKeyword(
+    String keyword,
+    String category,
+    String subcategory,
+  ) {
+    final String normalizedKeyword = keyword.trim();
+    if (normalizedKeyword.isEmpty) {
+      return Future<Result<List<Place>>>.value(
+        const Failure<List<Place>>(
+          ValidationError(
+            message: '카카오 키워드 검색어가 비어 있습니다.',
+            field: 'query',
+          ),
+        ),
+      );
     }
   }
 
