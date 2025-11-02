@@ -74,29 +74,27 @@ class KakaoApiService {
     return _fetchPlacesByKeyword('공중 화장실', '편의시설', '공중 화장실');
   }
 
-  // fetchLockers: 물품 보관함 데이터 가져오기
-  // 역할: 키워드 API로 물품 보관함 데이터 조회
-  // 분류: 로직
-  Future<List<Place>> fetchLockers() async {
+  /// 물품 보관함 위치 데이터를 키워드 검색으로 조회한다.
+  Future<Result<List<Place>>> fetchLockers() {
     return _fetchPlacesByKeyword('물품 보관함', '편의시설', '물품 보관함');
   }
 
-  // _fetchPlacesByCategory: 카테고리별 장소 데이터 가져오기
-  // 역할: 카카오맵 카테고리 API 호출로 장소 목록 생성
-  // 분류: 로직
-  Future<List<Place>> _fetchPlacesByCategory(String categoryCode, String category, String subcategory) async {
-    List<Place> allPlaces = [];
-    try {
-      int page = 1;
-      bool hasMore = true;
-
-      while (hasMore) {
-        final url = Uri.parse('$categoryBaseUrl?category_group_code=$categoryCode&page=$page');
-        print('카카오맵 API 요청 URL (카테고리): $url');
-        final response = await http.get(
-          url,
-          headers: {'Authorization': 'KakaoAK $kakaoApiKey'},
-        );
+  Future<Result<List<Place>>> _fetchPlacesByCategory(
+    String categoryCode,
+    String category,
+    String subcategory,
+  ) {
+    final String normalizedCode = categoryCode.trim();
+    if (normalizedCode.isEmpty) {
+      return Future<Result<List<Place>>>.value(
+        const Failure<List<Place>>(
+          ValidationError(
+            message: '카카오 카테고리 코드가 비어 있습니다.',
+            field: 'category_group_code',
+          ),
+        ),
+      );
+    }
 
         print('카카오맵 API 응답 상태 코드: ${response.statusCode}');
         print('카카오맵 API 응답 데이터: ${response.body}');
