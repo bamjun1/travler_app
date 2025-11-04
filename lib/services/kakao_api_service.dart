@@ -124,14 +124,40 @@ class KakaoApiService {
         ),
       );
     }
+
+    return _fetchPagedPlaces(
+      endpoint: keywordBaseUrl,
+      queryBuilder: (int page) => <String, String>{
+        'query': normalizedKeyword,
+        'page': page.toString(),
+      },
+      category: category,
+      subcategory: subcategory,
+      source: 'keyword:$normalizedKeyword',
+    );
   }
 
-  // _fetchPlacesByKeyword: 키워드별 장소 데이터 가져오기
-  // 역할: 카카오맵 키워드 API 호출로 장소 목록 생성
-  // 분류: 로직
-  Future<List<Place>> _fetchPlacesByKeyword(String keyword, String category, String subcategory) async {
-    List<Place> allPlaces = [];
-    try {
+  /// 페이지 단위로 장소를 조회하고 [AppConstants.kakaoMaxPage]까지 누적한다.
+  ///
+  /// 페이지 단위 요청이 실패하면 이미 누적한 데이터가 있어도 전체를 실패로
+  /// 처리해 부분 동기화가 완료 상태로 저장되지 않도록 한다.
+  Future<Result<List<Place>>> _fetchPagedPlaces({
+    required String endpoint,
+    required Map<String, String> Function(int page) queryBuilder,
+    required String category,
+    required String subcategory,
+    required String source,
+  }) {
+    return Result.guardAsync<List<Place>>(() async {
+      final String restApiKey = _apiKey.trim();
+      if (restApiKey.isEmpty) {
+        throw const ValidationError(
+          message: 'Kakao REST API 키가 설정되지 않았습니다.',
+          field: 'apiKey',
+        );
+      }
+
+      final List<Place> allPlaces = <Place>[];
       int page = 1;
       bool hasMore = true;
 
