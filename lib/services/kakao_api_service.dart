@@ -161,44 +161,24 @@ class KakaoApiService {
       int page = 1;
       bool hasMore = true;
 
-      while (hasMore) {
-        final url = Uri.parse('$keywordBaseUrl?query=$keyword&page=$page');
-        print('카카오맵 API 요청 URL (키워드): $url');
-        final response = await http.get(
-          url,
-          headers: {'Authorization': 'KakaoAK $kakaoApiKey'},
+      while (hasMore && page <= AppConstants.kakaoMaxPage) {
+        final Uri uri = Uri.parse(endpoint)
+            .replace(queryParameters: queryBuilder(page));
+
+        final http.Response response = await _get(
+          uri,
+          headers: <String, String>{
+            'Authorization': 'KakaoAK $restApiKey',
+            'Accept': 'application/json',
+          },
         );
 
-        print('카카오맵 API 응답 상태 코드: ${response.statusCode}');
-        print('카카오맵 API 응답 데이터: ${response.body}');
-
-        if (response.statusCode == 200) {
-          final data = jsonDecode(response.body);
-          final List<dynamic> documents = data['documents'];
-          print('$subcategory 데이터 개수 (페이지 $page): ${documents.length}');
-
-          final places = documents.map((doc) {
-            return Place(
-              id: doc['id'],
-              name: doc['place_name'],
-              location: LatLng(
-                double.parse(doc['y']),
-                double.parse(doc['x']),
-              ),
-              category: category,
-              subcategory: subcategory,
-              isEncrypted: false,
-              isUserAdded: false,
-            );
-          }).toList();
-
-          allPlaces.addAll(places);
-
-          final meta = data['meta'];
-          hasMore = meta['is_end'] == false && page < 45;
-          page++;
-        } else {
-          throw Exception('카카오맵 API 호출 실패: ${response.statusCode}');
+        if (response.statusCode != 200) {
+          throw ApiError(
+            message: '카카오맵 API 호출 실패: HTTP ${response.statusCode}',
+            statusCode: response.statusCode,
+            endpoint: endpoint,
+          );
         }
       }
 
