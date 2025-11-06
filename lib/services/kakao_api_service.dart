@@ -180,9 +180,63 @@ class KakaoApiService {
             endpoint: endpoint,
           );
         }
+
+        final String body = utf8
+            .decode(response.bodyBytes, allowMalformed: true)
+            .trim();
+        if (body.isEmpty) {
+          throw ParsingError(
+            message: '카카오맵 API 응답이 비어 있습니다.',
+            source: source,
+          );
+        }
+
+        final dynamic decoded;
+        try {
+          decoded = jsonDecode(body);
+        } on FormatException catch (error, stackTrace) {
+          throw ParsingError(
+            message: '카카오맵 API 응답 형식이 올바르지 않습니다: ${error.message}',
+            cause: error,
+            stackTrace: stackTrace,
+            source: source,
+          );
+        }
+
+        if (decoded is! Map) {
+          throw ParsingError(
+            message: '카카오맵 API 응답이 JSON 객체가 아닙니다.',
+            source: source,
+          );
+        }
+
+        final dynamic rawDocuments = decoded['documents'];
+        if (rawDocuments is! List) {
+          throw ParsingError(
+            message: '카카오맵 API 응답에 documents 목록이 없습니다.',
+            source: source,
+          );
+        }
+
+        for (int index = 0; index < rawDocuments.length; index++) {
+          final Place? place = _parsePlace(
+            rawDocuments[index],
+            category: category,
+            subcategory: subcategory,
+            index: index,
+            source: source,
+          );
+          if (place != null) {
+            allPlaces.add(place);
+          }
+        }
+
+        final dynamic rawMeta = decoded['meta'];
+        final bool isEnd = rawMeta is Map ? rawMeta['is_end'] != false : true;
+        hasMore = !isEnd && page < AppConstants.kakaoMaxPage;
+        page++;
       }
 
-      print('$subcategory 총 데이터 개수: ${allPlaces.length}');
       return allPlaces;
     } catch (e) {
       print('$subcategory 데이터 로드 실패: $e');
