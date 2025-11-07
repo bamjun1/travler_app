@@ -238,9 +238,67 @@ class KakaoApiService {
       }
 
       return allPlaces;
-    } catch (e) {
-      print('$subcategory 데이터 로드 실패: $e');
-      return [];
+    });
+  }
+
+  Future<http.Response> _get(Uri uri, Map<String, String> headers) {
+    final http.Client? client = _client;
+    final Future<http.Response> request = client == null
+        ? http.get(uri, headers: headers)
+        : client.get(uri, headers: headers);
+    return request.timeout(_timeout);
+  }
+
+  Place? _parsePlace(
+    dynamic rawDocument, {
+    required String category,
+    required String subcategory,
+    required int index,
+    required String source,
+  }) {
+    if (rawDocument is! Map) {
+      _logger.warning('$source 문서[$index]가 객체가 아니어서 건너뜁니다.');
+      return null;
     }
+
+    final String id = rawDocument['id']?.toString().trim() ?? '';
+    final String name = rawDocument['place_name']?.toString().trim() ?? '';
+    final double? latitude = _parseCoordinate(rawDocument['y']);
+    final double? longitude = _parseCoordinate(rawDocument['x']);
+
+    final bool invalid = id.isEmpty ||
+        name.isEmpty ||
+        latitude == null ||
+        longitude == null ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180;
+    if (invalid) {
+      _logger.warning('$source 문서[$index]의 필수 필드가 유효하지 않아 건너뜁니다.');
+      return null;
+    }
+
+    return Place(
+      id: id,
+      name: name,
+      location: LatLng(latitude, longitude),
+      category: category,
+      subcategory: subcategory,
+      isEncrypted: false,
+      isUserAdded: false,
+    );
+  }
+
+  double? _parseCoordinate(Object? rawValue) {
+    if (rawValue is num) {
+      final double value = rawValue.toDouble();
+      return value.isFinite ? value : null;
+    }
+    if (rawValue is String) {
+      final double? value = double.tryParse(rawValue.trim());
+      return value != null && value.isFinite ? value : null;
+    }
+    return null;
   }
 }
