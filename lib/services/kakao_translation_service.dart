@@ -159,12 +159,25 @@ class KakaoTranslateService {
         return Result<String>.success(fallbackText);
       },
     );
+  }
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      return data['translated_text'][0][0]; // 번역된 텍스트 반환
-    } else {
-      throw Exception('번역 API 호출 실패: ${response.statusCode}');
+  Future<http.Response> _post(
+    Uri uri, {
+    required Map<String, String> headers,
+    required Map<String, String> body,
+  }) {
+    final http.Client? client = _client;
+    final Future<http.Response> request = client == null
+        ? http.post(uri, headers: headers, body: body)
+        : client.post(uri, headers: headers, body: body);
+    return request.timeout(_timeout);
+  }
+
+  String? _extractTranslatedText(dynamic rawValue) {
+    if (rawValue is! List || rawValue.isEmpty) return null;
+    final dynamic first = rawValue.first;
+    if (first is List && first.isNotEmpty && first.first is String) {
+      return first.first as String;
     }
   }
 }
