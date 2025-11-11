@@ -179,5 +179,7 @@ class KakaoTranslateService {
     if (first is List && first.isNotEmpty && first.first is String) {
       return first.first as String;
     }
+    if (first is String) return first;
+    return null;
   }
 }
