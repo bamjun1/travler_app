@@ -26,7 +26,12 @@
   - `reviews`/`reports` 불변 목록화, `Review.rating`(`0~5`)·`likes`(`0` 이상) 정규화
 - `test/models/place_test.dart` 단위 테스트 추가
   - 정상 입력, 필수 필드 누락, 좌표 범위 초과, 잘못된 타입, `tryFromJson`, `toJson` 왕복 직렬화 검증
-- README에 프로젝트 구조, 계층 규칙, 오류 처리 모델, 앱 시작 흐름, 정적 분석 규칙 문서화
+- 외부 API 서비스 테스트 추가 (`test/services/`)
+  - `disaster_api_service_test.dart`: 응답 변환, 헤더 오류 코드/NODATA, HTTP 4xx/5xx, 빈 응답, 잘못된 JSON/항목, API 키 누락, 타임아웃, 클라이언트 예외
+  - `kakao_api_service_test.dart`: 카테고리 페이지네이션, 키워드 인코딩, 손상 문서 건너뛰기, 최대 45페이지 상한, 페이지 실패 시 전체 실패, HTTP 오류, 타임아웃
+  - `kakao_translation_service_test.dart`: 번역문 추출, 입력 검증, HTTP 오류, 빈 응답/구조 오류, 타임아웃, `translateOrFallback` 대체 및 검증 오류 전파
+- API 키 컴파일 타임 주입 지원: `KAKAO_REST_API_KEY`, `DISASTER_API_KEY` (`--dart-define`)
+- README에 프로젝트 구조, 계층 규칙, 오류 처리 모델(오류 코드 포함), 서비스 API 계약/타임아웃/번역 대체 전략, 앱 시작 흐름, 정적 분석 규칙 문서화
 - CHANGELOG 파일 도입
 
 ### Changed
