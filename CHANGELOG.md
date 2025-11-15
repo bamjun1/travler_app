@@ -36,6 +36,21 @@
 
 ### Changed
 
+- `lib/services/disaster_api_service.dart`, `lib/services/kakao_api_service.dart`, `lib/services/kakao_translation_service.dart` 서비스 계층 통합 정리
+  - 모든 공개 조회 메서드가 `Future<Result<T>>`를 반환하도록 변경하고 예외 전파 제거
+  - 생성자로 `http.Client`/타임아웃/API 키/시계 주입 가능하도록 변경(테스트 용이성 확보)
+  - 요청 타임아웃(`AppConstants.disasterApiTimeout`, `AppConstants.kakaoApiTimeout`)과 HTTP 상태 코드 검증 추가
+  - 빈 응답, 잘못된 JSON, 필수 필드/타입 오류를 `ParsingError`로 정규화
+  - 재난문자는 `header.resultCode` 검증(`03`은 빈 목록 성공, 오류 코드는 `ApiError`) 및 `CRT_DT` 파싱 실패 시 경고 후 현재 시각 대체
+  - 카카오맵은 잘못된 문서 항목을 경고 후 건너뛰고, 페이지 실패 시 부분 결과 대신 전체 실패 반환, 최대 페이지 상한 적용
+  - 번역 서비스에 `translateOrFallback` 대체 전략 추가(검증 오류 외 실패는 원문/지정 텍스트로 대체)
+  - `print` 기반 로그를 `AppLogger`로 교체
+  - 재난문자 `serviceKey`가 URL 인코딩된 형태로 전달돼도 원본 키로 정규화
+- `lib/core/constants/app_constants.dart`
+  - `disasterApiTimeout`, `kakaoApiTimeout`, `kakaoMaxPage` 상수 추가
+- `lib/screens/homeScreen.dart`, `lib/screens/mapScreen.dart`
+  - `DisasterApiService`/`KakaoApiService`의 `Result` 반환에 맞춰 성공/실패 분기 처리
+  - 지도 장소 동기화는 `_fetchAndSyncPlaces` 헬퍼로 통합하고, 실패 시 `ErrorMapper`로 변환한 `userMessage`를 스낵바에 표시하며 동기화 완료 플래그를 저장하지 않도록 변경
 - `lib/main.dart` 부트스트랩/세션 로딩 리팩터링
   - `runZonedGuarded`로 전역 오류 로깅
   - Firebase 초기화를 `Result.guardAsync`로 감싸 실패 시 오류 화면 + 재시도 제공
