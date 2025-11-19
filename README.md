@@ -60,7 +60,7 @@ lib/
   l10n/                  # ARB 다국어 리소스 (ko/en)
   models/                # 도메인 모델
   screens/               # 화면 위젯
-  services/              # API/외부 연동 서비스
+  services/              # API/외부 연동 서비스 (모든 공개 메서드는 Result 반환)
   utils/                 # 확장(extension) 유틸리티
   main.dart              # 부트스트랩 + 루트 위젯
 test/                    # 단위/위젯 테스트
