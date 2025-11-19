@@ -26,6 +26,26 @@ flutter test             # 단위/위젯 테스트
 flutter run              # 앱 실행
 ```
 
+#### API 키 설정
+
+외부 API 키는 컴파일 타임에 `--dart-define`으로 주입하는 것을 권장합니다.
+
+```bash
+flutter run \
+  --dart-define=KAKAO_REST_API_KEY=your_kakao_rest_api_key \
+  --dart-define=DISASTER_API_KEY=your_safetydata_service_key
+```
+
+| 키 | 사용 서비스 | 발급처 |
+| --- | --- | --- |
+| `KAKAO_REST_API_KEY` | `KakaoApiService`, `KakaoTranslateService` | Kakao Developers > 내 애플리케이션 > REST API 키 |
+| `DISASTER_API_KEY` | `DisasterApiService` (`serviceKey`) | 공공데이터포털 > 재난문자 서비스 활용신청 |
+
+- 키가 비어 있으면 HTTP 요청을 보내지 않고 `ValidationError` 실패를 반환합니다.
+- `DISASTER_API_KEY`는 URL 인코딩 여부와 무관하게 전달할 수 있으며, 서비스가 쿼리 구성 전에 원본 키로 정규화합니다.
+- 저장소에는 로컬 개발용 기본 키가 남아 있으므로 운영 배포에서는 반드시 `--dart-define`으로 교체하고 키를 제한/회전하세요.
+- 요청 로그에는 키가 포함된 전체 URL을 남기지 않고 엔드포인트와 상태 코드만 기록합니다.
+
 ## 프로젝트 구조
 
 ```
