@@ -79,15 +79,15 @@ test/                    # 단위/위젯 테스트
 
 모든 실패는 `AppError` 계층으로 표현합니다.
 
-| 오류 타입 | 사용 상황 |
-| --- | --- |
-| `NetworkError` | 네트워크 단절, 요청 시간 초과 |
-| `ApiError` | HTTP 오류 응답(4xx/5xx), API 규약 위반 |
-| `StorageError` | SharedPreferences 등 로컬 저장소 접근 실패 |
-| `AuthError` | 로그인/인증 실패, 세션 만료 |
-| `ValidationError` | 사용자 입력 검증 실패 |
-| `ParsingError` | JSON/날짜 등 데이터 파싱 실패 |
-| `UnknownError` | 분류되지 않은 예외 |
+| 오류 타입 | `code` | 사용 상황 |
+| --- | --- | --- |
+| `NetworkError` | `network_timeout` / `network_error` | 요청 시간 초과 / 네트워크 단절·클라이언트 예외 |
+| `ApiError` | `api_client_error` / `api_server_error` / `api_error` | HTTP 4xx / HTTP 5xx / HTTP 200 API 오류 응답·규약 위반 |
+| `StorageError` | `storage_error` | SharedPreferences 등 로컬 저장소 접근 실패 |
+| `AuthError` | `auth_error` | 로그인/인증 실패, 세션 만료 |
+| `ValidationError` | `validation_error` | 사용자 입력·API 키 등 설정값 검증 실패 |
+| `ParsingError` | `parsing_error` | 빈 응답, JSON 구조/날짜 등 데이터 파싱 실패 |
+| `UnknownError` | `unknown_error` | 분류되지 않은 예외 |
 
 - `ErrorMapper.toAppError(error, stackTrace: ...)`로 임의 예외를 `AppError`로 변환합니다.
 - `Result.guard` / `Result.guardAsync`로 예외를 `Failure`로 변환할 수 있습니다.
