@@ -93,6 +93,43 @@ test/                    # 단위/위젯 테스트
 - `Result.guard` / `Result.guardAsync`로 예외를 `Failure`로 변환할 수 있습니다.
 - `Result.fold(onSuccess:, onFailure:)`로 실패 처리를 강제합니다.
 
+## 서비스 API 계약과 오류 처리
+
+`DisasterApiService`, `KakaoApiService`, `KakaoTranslateService`의 공개 메서드는
+예외를 던지지 않고 `Future<Result<T>>`를 반환합니다.
+
+### 공통 규칙
+
+- **클라이언트 주입**: 테스트에서는 `http.Client`(`MockClient`)를 생성자로 주입하고,
+  타임아웃은 생성자 인자로 짧게 지정할 수 있습니다. 주입하지 않으면 요청마다
+  `http` 패키지가 클라이언트를 생성·종료하므로 호출자가 별도로 닫을 필요가 없습니다.
+- **타임아웃**: 기본값은 `AppConstants.disasterApiTimeout`(15초),
+  `AppConstants.kakaoApiTimeout`(10초)이며 초과 시 `NetworkError(isTimeout: true)`
+  (`code: network_timeout`)를 반환합니다.
+- **HTTP 상태 코드**: 200만 성공으로 처리합니다. 4xx는 `api_client_error`,
+  5xx는 `api_server_error`를 가진 `ApiError`로 반환하며 `endpoint`와 `statusCode`를
+  보관합니다. API 키가 포함된 쿼리 문자열은 `endpoint`에 저장하지 않습니다.
+- **빈 응답/잘못된 페이로드**: 본문이 비어 있거나 JSON이 아니거나 필수 구조가
+  빠진 경우 `ParsingError`(`code: parsing_error`)를 반환합니다.
+- **네트워크 예외**: `ClientException`, 소켓 오류는 `NetworkError`
+  (`code: network_error`)로 변환됩니다.
+
+### 서비스별 경계 조건
+
+| 서비스 | 성공 조건 | 실패/보정 동작 |
+| --- | --- | --- |
+| `DisasterApiService` | HTTP 200 + `header.resultCode` `00`(또는 헤더 없음) + `body` 목록 | `header.resultCode` `03`(NODATA)은 빈 목록 성공, 그 외 코드는 `ApiError`; 항목의 `SN`/`MSG_CN` 누락·타입 오류는 `ParsingError`; `CRT_DT` 파싱 실패는 경고 로그 후 현재 시각으로 대체 |
+| `KakaoApiService` | HTTP 200 + `documents` 목록(페이지네이션 최대 45페이지) | `documents` 누락·비목록은 `ParsingError`; 개별 문서의 필수 필드/좌표(`x`,`y`)가 잘못되면 경고 후 건너뜀; 어느 페이지든 실패하면 부분 결과 없이 실패 반환 |
+| `KakaoTranslateService` | HTTP 200 + `translated_text`에서 비어 있지 않은 문자열 추출 | 빈 텍스트/언어 코드는 요청 없이 `ValidationError`; 응답 구조 오류는 `ParsingError` |
+
+### 번역 실패 시 대체 전략
+
+- `translate()`는 실패 시 `Failure`를 그대로 반환합니다.
+- `translateOrFallback(text, targetLanguage, {fallback})`는 화면에서 원문을 유지해야 할 때 사용합니다.
+  - `ValidationError`(빈 텍스트, 잘못된 언어 코드, 빈 API 키)는 호출자 오류이므로 그대로 `Failure`를 반환합니다.
+  - 네트워크/API/파싱 실패는 `AppLogger` 경고를 남기고 `fallback`(지정하지 않으면 원문 `text`)을
+    `Success`로 반환합니다.
+
 ## 도메인 모델 (`lib/models/place.dart`)
 
 `Place`와 `Review`는 Firestore 문서/외부 API 응답을 방어적으로 파싱합니다.
