@@ -175,6 +175,7 @@ test/                    # 단위/위젯 테스트
 flutter test                       # 전체 테스트
 flutter test test/core             # core 계층 테스트만 실행
 flutter test test/models           # 모델 테스트만 실행
+flutter test test/services         # 서비스 계층 테스트만 실행
 ```
 
 `test/core`에는 오류 모델/매퍼, `Result`, `AsyncState`의 경계 조건 테스트가 있습니다.
