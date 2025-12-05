@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 
 // 인기 장소 카드를 표시하는 StatelessWidget
 // 역할: 장소 정보(제목, 설명, 별점, 최근 리뷰)를 카드 형태로 보여줌
+// 분류: 디자인
 class HotspotCard extends StatelessWidget {
   final String title; // 장소 제목
   final String description; // 장소 설명
