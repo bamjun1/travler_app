@@ -38,9 +38,24 @@ class HotspotCard extends StatelessWidget {
     required this.onTap,
   });
 
+  /// 별점을 `[minRating]`~`[maxRating]` 범위로 보정한다.
+  ///
+  /// `NaN`은 `0.0`, 무한대/범위 초과 값은 경계값으로 처리한다.
+  static double normalizeRating(double? rating) {
+    if (rating == null || rating.isNaN) {
+      return minRating;
+    }
+    return rating.clamp(minRating, maxRating).toDouble();
+  }
+
+  /// 공백만 있는 문자열이나 `null`을 대체 문구로 치환한다.
+  static String resolveText(String? value, String fallback) {
+    final String trimmed = value?.trim() ?? '';
+    return trimmed.isEmpty ? fallback : trimmed;
+  }
+
   // build: 장소 정보 카드 UI 렌더링
   // 역할: 제목, 설명, 별점, 리뷰를 포함한 카드 UI 구성
-  // 분류: 디자인
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
