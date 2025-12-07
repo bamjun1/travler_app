@@ -6,17 +6,34 @@ import 'package:flutter_rating_bar/flutter_rating_bar.dart';
 // 역할: 장소 정보(제목, 설명, 별점, 최근 리뷰)를 카드 형태로 보여줌
 // 분류: 디자인
 class HotspotCard extends StatelessWidget {
-  final String title; // 장소 제목
-  final String description; // 장소 설명
-  final double averageRating; // 평균 별점
-  final String? latestReview; // 가장 최근 리뷰
+  /// 카드 기본 너비.
+  static const double cardWidth = 200;
+
+  /// 제목/설명/리뷰가 비었을 때 사용하는 대체 문구(로컬라이제이션이 없을 때).
+  static const String fallbackTitle = 'No Title';
+  static const String fallbackDescription = 'No description';
+  static const String fallbackReview = 'No reviews yet';
+
+  /// 별점 허용 범위.
+  static const double minRating = 0.0;
+  static const double maxRating = 5.0;
+
+  /// 텍스트 최대 줄 수(길어지면 말줄임 처리).
+  static const int maxTitleLines = 1;
+  static const int maxDescriptionLines = 2;
+  static const int maxReviewLines = 2;
+
+  final String? title; // 장소 제목 (비어 있을 수 있음)
+  final String? description; // 장소 설명 (비어 있을 수 있음)
+  final double averageRating; // 평균 별점 (범위 밖 값은 보정)
+  final String? latestReview; // 가장 최근 리뷰 (비어 있을 수 있음)
   final VoidCallback onTap; // 카드 클릭 시 호출되는 콜백
 
   const HotspotCard({
     super.key,
     required this.title,
-    required this.description,
-    required this.averageRating,
+    this.description,
+    this.averageRating = 0.0,
     this.latestReview,
     required this.onTap,
   });
