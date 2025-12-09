@@ -58,52 +58,98 @@ class HotspotCard extends StatelessWidget {
   // 역할: 제목, 설명, 별점, 리뷰를 포함한 카드 UI 구성
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap, // 카드 클릭 시 콜백 실행
-      child: Container(
-        width: 200,
-        margin: const EdgeInsets.symmetric(horizontal: 8.0),
-        padding: const EdgeInsets.all(12.0),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12.0),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.3),
-              spreadRadius: 2,
-              blurRadius: 5,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // 장소 제목
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+
+    final String displayTitle = resolveText(
+      title,
+      l10n?.noTitle ?? fallbackTitle,
+    );
+    final String displayDescription = resolveText(
+      description,
+      l10n?.noDescription ?? fallbackDescription,
+    );
+    final String displayReview = resolveText(
+      latestReview,
+      l10n?.noReview ?? fallbackReview,
+    );
+    final double rating = normalizeRating(averageRating);
+
+    return Semantics(
+      button: true,
+      label: '$displayTitle, $displayReview',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap, // 카드 클릭 시 콜백 실행
+        child: Container(
+          width: cardWidth,
+          margin: const EdgeInsets.symmetric(horizontal: 8.0),
+          padding: const EdgeInsets.all(12.0),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12.0),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.grey.withOpacity(0.3),
+                spreadRadius: 2,
+                blurRadius: 5,
+                offset: const Offset(0, 3),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            // 장소 설명
-            Text(
-              description,
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 8),
-            // 평균 별점 표시
-            RatingBarIndicator(
-              rating: averageRating,
-              itemBuilder: (context, index) => const Icon(
-                Icons.star,
-                color: Colors.amber,
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 장소 제목
+              Text(
+                displayTitle,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+                maxLines: maxTitleLines,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              // 장소 설명
+              Text(
+                displayDescription,
+                style: const TextStyle(fontSize: 14, color: Colors.grey),
+                maxLines: maxDescriptionLines,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 8),
+              // 평균 별점 표시
+              Row(
+                children: [
+                  RatingBarIndicator(
+                    rating: rating,
+                    itemBuilder: (context, index) => const Icon(
+                      Icons.star,
+                      color: Colors.amber,
+                    ),
+                    itemCount: maxRating.toInt(),
+                    itemSize: 16.0,
+                    direction: Axis.horizontal,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    rating.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black87,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              // 가장 최근 리뷰
+              Text(
+                displayReview,
+                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                maxLines: maxReviewLines,
+                overflow: TextOverflow.ellipsis,
               ),
               itemCount: 5,
               itemSize: 16.0,
