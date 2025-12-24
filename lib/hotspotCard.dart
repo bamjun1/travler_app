@@ -151,19 +151,8 @@ class HotspotCard extends StatelessWidget {
                 maxLines: maxReviewLines,
                 overflow: TextOverflow.ellipsis,
               ),
-              itemCount: 5,
-              itemSize: 16.0,
-              direction: Axis.horizontal,
-            ),
-            const SizedBox(height: 8),
-            // 가장 최근 리뷰
-            Text(
-              latestReview != null ? latestReview! : '리뷰 없음',
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
