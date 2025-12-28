@@ -1,5 +1,4 @@
 {
-
   "@@locale": "en",
   "appTitle": "Travel App",
   "welcome": "Welcome to the Travel App",
@@ -20,7 +19,7 @@
   "noContent": "No Content",
   "unknown": "Unknown",
   "@unknown": {
-    "description" : "boardScreen end"
+    "description": "Fallback text shown when a value is missing or unknown."
   },
 
   "appName": "Travel Helper",
