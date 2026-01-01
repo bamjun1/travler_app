@@ -21,7 +21,6 @@
   "@unknown": {
     "description": "Fallback text shown when a value is missing or unknown."
   },
-
   "appName": "Travel Helper",
   "newDisasterAlertTitle": "📢 New Disaster Alert",
   "confirm": "Confirm",
@@ -37,7 +36,11 @@
   "viewMorePosts": "View More Posts",
   "noDescription": "No description",
   "@noDescription": {
-    "description" : "boardScreen end"
+    "description": "Fallback text shown when a place or post has no description."
+  },
+  "noReview": "No reviews yet",
+  "@noReview": {
+    "description": "Fallback text shown on the hotspot card when there is no review."
   },
 
   "loginTitle": "Login",
