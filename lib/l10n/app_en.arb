@@ -42,7 +42,6 @@
   "@noReview": {
     "description": "Fallback text shown on the hotspot card when there is no review."
   },
-
   "loginTitle": "Login",
   "signUpTitle": "Sign Up",
   "idLabel": "ID",
@@ -52,7 +51,6 @@
   "signUpButton": "Sign Up",
   "switchToSignUp": "Don't have an account? Sign Up",
   "switchToLogin": "Already have an account? Login",
-
   "idPasswordEmpty": "Please enter your ID and password.",
   "idDoesNotExist": "ID does not exist.",
   "passwordMismatch": "Password does not match.",
