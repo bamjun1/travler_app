@@ -62,14 +62,13 @@
       }
     }
   },
-
   "allFieldsRequired": "All fields are required.",
   "passwordConfirmMismatch": "Password and confirm password do not match.",
   "passwordLengthWarning": "Password must be at least 6 characters long.",
   "idAlreadyExists": "This ID already exists.",
   "signupError": "An error occurred during sign up: {error}",
   "@signupError": {
-    "description" : "loginScreen end",
+    "description": "loginScreen end",
     "placeholders": {
       "error": {
         "type": "String"
