@@ -140,7 +140,6 @@
   "@addPlaceButton": {
     "description": "mapScreen end"
   },
-
   "notificationsTitle": "Notifications",
   "noNotificationsMessage": "No notifications.",
   "justNow": "Just now",
@@ -170,8 +169,6 @@
     }
   },
   "someone": "Someone",
-
-
   "postDetailTitle": "Post Details",
   "commentsSectionTitle": "Comments",
   "noCommentsMessage": "No comments yet.",
