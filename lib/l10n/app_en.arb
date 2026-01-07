@@ -75,7 +75,6 @@
       }
     }
   },
-
   "mapScreenTitle": "Map",
   "syncingHospitals": "Syncing Hospitals...",
   "syncingPharmacies": "Syncing Pharmacies...",
@@ -138,7 +137,7 @@
   "placeAddedSuccess": "Place added successfully!",
   "enterPlaceName": "Please enter a place name.",
   "addPlaceButton": "Add Place",
-  "@addPlaceButton" :{
+  "@addPlaceButton": {
     "description": "mapScreen end"
   },
 
