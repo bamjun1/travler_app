@@ -172,7 +172,6 @@
   "postDetailTitle": "Post Details",
   "commentsSectionTitle": "Comments",
   "noCommentsMessage": "No comments yet.",
-
   "replyHint": "Write a reply...",
   "writeButton": "Write",
   "noRepliesMessage": "No replies yet.",
@@ -203,7 +202,6 @@
     }
   },
   "enterReplyContentPrompt": "Please enter reply content.",
-
   "languageEnglish": "English",
   "languageKorean": "Korean",
 
