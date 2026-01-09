@@ -204,7 +204,6 @@
   "enterReplyContentPrompt": "Please enter reply content.",
   "languageEnglish": "English",
   "languageKorean": "Korean",
-
   "myPageTitle": "My Page - {userId}",
   "@myPageTitle": {
     "placeholders": {
@@ -219,7 +218,6 @@
   "modifyButton": "Modify",
   "logoutButton": "Logout",
   "noFavoritesMessage": "No favorites yet.",
-
   "userDataLoadError": "An error occurred while loading user data: {error}",
   "@userDataLoadError": {
     "placeholders": {
