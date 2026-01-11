@@ -244,15 +244,7 @@
       }
     }
   },
-
   "dataSyncProgress": "Data Syncing...",
-  "@dataSyncProgress": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
   "dataSyncing": "Syncing data...",
 
   "syncingPhoneChargingStations": "Syncing phone charging stations...",
