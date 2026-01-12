@@ -246,7 +246,6 @@
   },
   "dataSyncProgress": "Data Syncing...",
   "dataSyncing": "Syncing data...",
-
   "syncingPhoneChargingStations": "Syncing phone charging stations...",
   "syncingPublicWifis": "Syncing public Wi-Fi spots...",
   "syncComplete": "Data synchronization complete!",
@@ -258,7 +257,6 @@
       }
     }
   },
-
   "favoriteAdded": "Added to favorites!",
   "favoriteRemoved": "Removed from favorites.",
   "emergencyAndSafety": "Emergency & Safety",
