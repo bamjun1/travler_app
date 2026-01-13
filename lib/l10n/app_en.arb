@@ -274,7 +274,6 @@
   "phoneChargingLocation": "Phone Charging Location",
   "publicWifiLocation": "Public Wi-Fi Location",
   "filterCategories": "Filter Categories",
-
   "locationServiceDisabled": "Location services are disabled.",
   "locationPermissionDenied": "Location permissions are denied.",
   "locationPermissionDeniedForever": "Location permissions are permanently denied.",
@@ -302,7 +301,6 @@
       }
     }
   },
-
   "closeButton": "Close",
   "addPlaceTooltip": "Add a new place"
 }
