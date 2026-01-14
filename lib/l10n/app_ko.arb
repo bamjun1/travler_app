@@ -19,9 +19,8 @@
   "noContent": "내용 없음",
   "unknown": "알 수 없음",
   "@unknown": {
-    "description" : "boardScreen"
+    "description": "값이 없거나 알 수 없을 때 표시하는 대체 문구."
   },
-
   "appName": "여행 도우미",
   "newDisasterAlertTitle": "📢 새로운 재난 문자",
   "confirm": "확인",
