@@ -35,7 +35,7 @@
   "recentPostsTitle": "최근 게시물",
   "viewMorePosts": "더 많은 게시물 보기",
   "noDescription": "설명 없음",
-
+  "noReview": "리뷰 없음",
   "loginTitle": "로그인",
   "signUpTitle": "회원가입",
   "idLabel": "아이디",
@@ -45,7 +45,6 @@
   "signUpButton": "회원가입",
   "switchToSignUp": "회원가입하기",
   "switchToLogin": "로그인하기",
-
   "idPasswordEmpty": "아이디와 비밀번호를 입력해주세요.",
   "idDoesNotExist": "아이디가 존재하지 않습니다.",
   "passwordMismatch": "비밀번호가 일치하지 않습니다.",
