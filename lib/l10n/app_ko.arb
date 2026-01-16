@@ -131,7 +131,6 @@
   "placeAddedSuccess": "장소가 성공적으로 추가되었습니다!",
   "enterPlaceName": "장소 이름을 입력해주세요.",
   "addPlaceButton": "장소 추가",
-
   "notificationsTitle": "알림",
   "noNotificationsMessage": "알림이 없습니다.",
   "justNow": "방금 전",
@@ -161,7 +160,6 @@
     }
   },
   "someone": "누군가",
-
   "postDetailTitle": "게시물 상세",
   "commentsSectionTitle": "댓글",
   "noCommentsMessage": "댓글이 없습니다.",
