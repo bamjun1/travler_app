@@ -236,26 +236,12 @@
     }
   },
   "dataSyncProgress": "데이터 동기화 중...",
-  "@dataSyncProgress": {
-    "placeholders": {
-      "message": {
-        "type": "String"
-      }
-    }
-  },
   "dataSyncing": "데이터 동기화 중...",
   "syncingPhoneChargingStations": "휴대폰 충전 장소 동기화 중...",
   "syncingPublicWifis": "공공 와이파이 동기화 중...",
   "syncComplete": "데이터 동기화 완료!",
   "dataSyncError": "데이터 동기화 실패: {error}",
   "@dataSyncError": {
-    "placeholders": {
-      "error": {
-        "type": "String"
-      }
-    }
-  },
-  "@favoriteUpdateError": {
     "placeholders": {
       "error": {
         "type": "String"
