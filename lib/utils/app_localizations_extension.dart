@@ -178,6 +178,7 @@ extension BuildContextL10nExtension on BuildContext {
     if (localizations == null) {
       return fallback;
     }
+    return _trimToNull(selector(localizations)) ?? fallback;
   }
 
   String translateSubcategory(String subcategoryKey) {
