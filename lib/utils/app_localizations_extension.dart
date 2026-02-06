@@ -129,18 +129,54 @@ String _translateKey(
 /// 모든 조회는 `null`/공백 키에 안전하며, 등록되지 않은 키는
 /// 디버깅이 가능하도록 키 자체를(앞뒤 공백 제거 후) 반환한다.
 extension AppLocalizationsExtension on AppLocalizations {
-  String translateCategory(String categoryKey) {
-    switch (categoryKey) {
-      case 'emergency_safety':
-        return emergencyAndSafety;
-      case 'finance_exchange':
-        return financialAndExchange;
-      case 'convenience_facilities':
-        return convenienceFacilities;
-      case 'public_wifi':
-        return publicWifi;
-      default:
-        return categoryKey; // 번역 키를 찾지 못하면 키 자체를 반환 (디버깅 용이)
+  /// 번역을 지원하는 카테고리 키 목록.
+  static Iterable<String> get supportedCategoryKeys =>
+      _categoryResolvers.keys;
+
+  /// 번역을 지원하는 하위 카테고리 키 목록.
+  static Iterable<String> get supportedSubcategoryKeys =>
+      _subcategoryResolvers.keys;
+
+  /// 카테고리 키를 현재 로케일 문구로 변환한다.
+  ///
+  /// - `null`/공백 키: [fallback]이 있으면 [fallback], 없으면 `unknown` 문구.
+  /// - 등록되지 않은 키: 앞뒤 공백을 제거한 키 자체(디버깅 용이).
+  /// - 번역 결과가 비어 있는 경우: 키 자체.
+  String translateCategory(String? categoryKey, {String? fallback}) =>
+      _translateKey(this, categoryKey, _categoryResolvers, fallback);
+
+  /// 하위 카테고리 키를 현재 로케일 문구로 변환한다.
+  ///
+  /// 동작 규칙은 [translateCategory]와 동일하다.
+  String translateSubcategory(String? subcategoryKey, {String? fallback}) =>
+      _translateKey(this, subcategoryKey, _subcategoryResolvers, fallback);
+
+  /// 카테고리 키를 변환하되, 번역할 수 없으면 `null`을 반환한다.
+  String? tryTranslateCategory(String? categoryKey) =>
+      _tryTranslateKey(this, categoryKey, _categoryResolvers);
+
+  /// 하위 카테고리 키를 변환하되, 번역할 수 없으면 `null`을 반환한다.
+  String? tryTranslateSubcategory(String? subcategoryKey) =>
+      _tryTranslateKey(this, subcategoryKey, _subcategoryResolvers);
+}
+
+/// [BuildContext]에서 로컬라이제이션을 안전하게 조회하기 위한 확장.
+///
+/// `AppLocalizations.of(context)`는 delegate가 없는 위젯 트리(예: 테스트)에서
+/// `null`을 반환하므로, 화면 코드는 [l10nOr]로 대체 문구를 지정한다.
+extension BuildContextL10nExtension on BuildContext {
+  /// 현재 로케일의 [AppLocalizations]. 위젯 트리에 없으면 `null`.
+  AppLocalizations? get l10n => AppLocalizations.of(this);
+
+  /// [selector]로 문구를 조회하고, 로컬라이제이션이 없거나 결과가 비어 있으면
+  /// [fallback]을 반환한다.
+  String l10nOr(
+    L10nSelector selector, {
+    required String fallback,
+  }) {
+    final AppLocalizations? localizations = AppLocalizations.of(this);
+    if (localizations == null) {
+      return fallback;
     }
   }
 
