@@ -181,30 +181,14 @@ extension BuildContextL10nExtension on BuildContext {
     return _trimToNull(selector(localizations)) ?? fallback;
   }
 
-  String translateSubcategory(String subcategoryKey) {
-    switch (subcategoryKey) {
-      case 'hospital_location':
-        return hospitalLocation;
-      case 'pharmacy_location':
-        return pharmacyLocation;
-      case 'police_station':
-        return policeStation;
-      case 'atm_location':
-        return atmLocation;
-      case 'bank_location':
-        return bankLocation;
-      case 'currency_exchange_location':
-        return currencyExchangeLocation;
-      case 'public_restroom':
-        return publicRestroom;
-      case 'locker':
-        return locker;
-      case 'phone_charging_location':
-        return phoneChargingLocation;
-      case 'public_wifi_location':
-        return publicWifiLocation;
-      default:
-        return subcategoryKey; // 번역 키를 찾지 못하면 키 자체를 반환
+  /// 카테고리 키를 안전하게 변환한다. 로컬라이제이션이 없으면 [fallback]을 반환한다.
+  String translateCategoryOr(
+    String? categoryKey, {
+    String fallback = '',
+  }) {
+    final AppLocalizations? localizations = AppLocalizations.of(this);
+    if (localizations == null) {
+      return fallback;
     }
   }
 }
