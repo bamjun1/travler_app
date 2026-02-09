@@ -190,5 +190,6 @@ extension BuildContextL10nExtension on BuildContext {
     if (localizations == null) {
       return fallback;
     }
+    return localizations.translateCategory(categoryKey, fallback: fallback);
   }
 }
