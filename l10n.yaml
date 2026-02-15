@@ -1,4 +1,6 @@
-# l10n.yaml 파일 내용
+# flutter gen-l10n 설정
+# - 리소스는 lib/l10n/*.arb, 템플릿은 app_en.arb(영어)이며 한국어는 app_ko.arb.
+# - 두 ARB 파일은 항상 동일한 키 집합과 동일한 키 순서를 유지한다.
 arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
