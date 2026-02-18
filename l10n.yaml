@@ -4,4 +4,11 @@
 arb-dir: lib/l10n
 template-arb-file: app_en.arb
 output-localization-file: app_localizations.dart
+# 번역이 누락된 키를 기록한다(현재는 비어 있어야 한다).
 untranslated-messages-file: untranslated_messages.txt
+# AppLocalizations.of(context)는 null을 반환할 수 있다.
+# 화면 코드에서는 lib/utils/app_localizations_extension.dart의
+# BuildContext 확장(context.l10n / context.l10nOr)으로 빈 값을 안전하게 대체한다.
+nullable-getter: true
+# ARB 메타데이터(placeholder/description) 누락·오류를 숨기지 않는다.
+suppress-warnings: false
