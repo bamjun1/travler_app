@@ -235,6 +235,8 @@
       }
     }
   },
+  "nicknameLengthWarning": "닉네임은 20자 이내로 입력해 주세요.",
+  "retryButton": "다시 시도",
   "dataSyncProgress": "데이터 동기화 중...",
   "dataSyncing": "데이터 동기화 중...",
   "syncingPhoneChargingStations": "휴대폰 충전 장소 동기화 중...",
