@@ -1,12 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:app_for_traveler/core/core.dart';
 import 'package:app_for_traveler/screens/homeScreen.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트
+import 'package:app_for_traveler/services/user_repository.dart';
+import 'package:app_for_traveler/utils/validators.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 // 로그인/회원가입 화면 StatefulWidget
 // 역할: 사용자 인증 처리 및 화면 전환
 class LoginScreen extends StatefulWidget {
-  final Function(String?) onLogin; // 로그인 성공 시 호출되는 콜백
+  /// 로그인 성공 시 호출되는 콜백(사용자 ID 전달, 로그아웃 시 null).
+  final Function(String?) onLogin;
+
+  /// 사용자 저장소. 지정하지 않으면 Firestore 기반 구현을 사용한다.
+  final UserRepository? repository;
 
   const LoginScreen({super.key, required this.onLogin});
 
