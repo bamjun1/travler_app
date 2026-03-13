@@ -15,19 +15,30 @@ class LoginScreen extends StatefulWidget {
   /// 사용자 저장소. 지정하지 않으면 Firestore 기반 구현을 사용한다.
   final UserRepository? repository;
 
-  const LoginScreen({super.key, required this.onLogin});
+  /// 로그인 성공 후 이동할 화면 빌더(테스트/주입용).
+  /// 지정하지 않으면 [HomeScreen]으로 이동한다.
+  final Widget Function(BuildContext context, String userId)? homeBuilder;
+
+  const LoginScreen({
+    super.key,
+    required this.onLogin,
+    this.repository,
+    this.homeBuilder,
+  });
 
   @override
   _LoginScreenState createState() => _LoginScreenState();
 }
 
 // LoginScreen 상태 관리 클래스
-// 역할: 입력 필드, 모드(로그인/회원가입), 에러 메시지 관리
+// 역할: 입력 필드, 모드(로그인/회원가입), 에러 메시지, 중복 제출 방지 관리
 class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _idController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  late final UserRepository _repository;
+
   String? _errorMessage; // 에러 메시지
   bool _isLoginMode = true; // 로그인(true) 또는 회원가입(false) 모드
 
