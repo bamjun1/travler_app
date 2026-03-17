@@ -41,13 +41,47 @@ class _LoginScreenState extends State<LoginScreen> {
 
   String? _errorMessage; // 에러 메시지
   bool _isLoginMode = true; // 로그인(true) 또는 회원가입(false) 모드
+  bool _isSubmitting = false; // 중복 제출 방지 플래그
+
+  @override
+  void initState() {
+    super.initState();
+    _repository =
+        widget.repository ?? FirestoreUserRepository(FirebaseFirestore.instance);
+  }
+
+  @override
+  void dispose() {
+    _idController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  // 검증 실패 사유를 사용자 문구로 변환한다.
+  String _authErrorMessage(AppLocalizations l10n, AuthValidationError error) =>
+      switch (error) {
+        AuthValidationError.emptyCredentials => l10n.idPasswordEmpty,
+        AuthValidationError.fieldsRequired => l10n.allFieldsRequired,
+        AuthValidationError.passwordConfirmMismatch =>
+          l10n.passwordConfirmMismatch,
+        AuthValidationError.passwordTooShort => l10n.passwordLengthWarning,
+      };
 
   // _login: 사용자 로그인 처리
-  // 역할: Firestore에서 ID/비밀번호 검증 후 HomeScreen으로 이동
+  // 역할: 입력 검증 → 자격 증명 조회 → 비밀번호 확인 → 화면 전환
   // 분류: 로직 (인증 및 네비게이션)
   Future<void> _login() async {
-    String id = _idController.text.trim();
-    String password = _passwordController.text.trim();
+    if (_isSubmitting) {
+      return;
+    }
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) {
+      return;
+    }
+
+    final String id = Validators.normalizeId(_idController.text);
+    final String password = Validators.normalizePassword(_passwordController.text);
 
     // 입력값 검증
     if (id.isEmpty || password.isEmpty) {
