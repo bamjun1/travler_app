@@ -83,13 +83,19 @@ class _LoginScreenState extends State<LoginScreen> {
     final String id = Validators.normalizeId(_idController.text);
     final String password = Validators.normalizePassword(_passwordController.text);
 
-    // 입력값 검증
-    if (id.isEmpty || password.isEmpty) {
+    final AuthValidationError? validationError =
+        Validators.validateLogin(id: id, password: password);
+    if (validationError != null) {
       setState(() {
-        _errorMessage = AppLocalizations.of(context)!.idPasswordEmpty; // 다국어 적용
+        _errorMessage = _authErrorMessage(l10n, validationError);
       });
       return;
     }
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
 
     try {
       // Firestore에서 ID로 사용자 검색
