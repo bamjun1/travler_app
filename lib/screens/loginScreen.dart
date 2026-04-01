@@ -98,22 +98,28 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      // Firestore에서 ID로 사용자 검색
-      QuerySnapshot query = await _firestore
-          .collection('users')
-          .where('id', isEqualTo: id)
-          .limit(1)
-          .get();
+      final Result<UserCredentials?> result =
+          await _repository.findCredentials(id);
+      if (!mounted) {
+        return;
+      }
 
-      if (query.docs.isEmpty) {
+      if (result.isFailure) {
+        final AppError error =
+            result.errorOrNull ?? const UnknownError(message: 'unknown error');
         setState(() {
-          _errorMessage = AppLocalizations.of(context)!.idDoesNotExist; // 다국어 적용
+          _errorMessage = l10n.loginError(error.userMessage);
         });
         return;
       }
 
-      var userDoc = query.docs.first;
-      String storedPassword = userDoc['password'];
+      final UserCredentials? credentials = result.dataOrNull;
+      if (credentials == null) {
+        setState(() {
+          _errorMessage = l10n.idDoesNotExist;
+        });
+        return;
+      }
 
       if (storedPassword != password) {
         setState(() {
