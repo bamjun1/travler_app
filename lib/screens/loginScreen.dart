@@ -121,30 +121,20 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
-      if (storedPassword != password) {
+      if (credentials.password != password) {
         setState(() {
-          _errorMessage = AppLocalizations.of(context)!.passwordMismatch; // 다국어 적용
+          _errorMessage = l10n.passwordMismatch;
         });
         return;
       }
 
-      // 로그인 성공 시 ID 저장
-      widget.onLogin(id);
-
-      // HomeScreen으로 이동
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HomeScreen(
-            currentUserId: id,
-            onLogout: widget.onLogin,
-          ),
-        ),
-      );
-    } catch (e) {
-      setState(() {
-        _errorMessage = AppLocalizations.of(context)!.loginError(e.toString()); // 다국어 적용
-      });
+      _completeAuthentication(id);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
