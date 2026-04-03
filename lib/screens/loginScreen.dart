@@ -139,25 +139,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // _signUp: 사용자 회원가입 처리
-  // 역할: 입력 검증 후 Firestore에 사용자 저장, HomeScreen으로 이동
+  // 역할: 입력 검증 → ID 중복 확인 → 사용자 생성 → 화면 전환
   // 분류: 로직 (인증 및 데이터 저장)
   Future<void> _signUp() async {
-    String id = _idController.text.trim();
-    String password = _passwordController.text.trim();
-    String confirmPassword = _confirmPasswordController.text.trim();
-
-    // 입력값 검증
-    if (id.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
-      setState(() {
-        _errorMessage = AppLocalizations.of(context)!.allFieldsRequired; // 다국어 적용
-      });
+    if (_isSubmitting) {
       return;
     }
-
-    if (password != confirmPassword) {
-      setState(() {
-        _errorMessage = AppLocalizations.of(context)!.passwordConfirmMismatch; // 다국어 적용
-      });
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) {
       return;
     }
 
