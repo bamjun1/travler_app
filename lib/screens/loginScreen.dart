@@ -150,12 +150,27 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    if (password.length < 6) {
+    final String id = Validators.normalizeId(_idController.text);
+    final String password = Validators.normalizePassword(_passwordController.text);
+    final String confirmPassword =
+        Validators.normalizePassword(_confirmPasswordController.text);
+
+    final AuthValidationError? validationError = Validators.validateSignUp(
+      id: id,
+      password: password,
+      confirmPassword: confirmPassword,
+    );
+    if (validationError != null) {
       setState(() {
-        _errorMessage = AppLocalizations.of(context)!.passwordLengthWarning; // 다국어 적용
+        _errorMessage = _authErrorMessage(l10n, validationError);
       });
       return;
     }
+
+    setState(() {
+      _isSubmitting = true;
+      _errorMessage = null;
+    });
 
     try {
       // ID 중복 확인
