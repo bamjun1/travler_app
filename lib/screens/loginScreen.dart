@@ -189,32 +189,39 @@ class _LoginScreenState extends State<LoginScreen> {
         return;
       }
 
+      if (existing.dataOrNull != null) {
+        setState(() {
+          _errorMessage = l10n.idAlreadyExists;
+        });
+        return;
+      }
+
       // Firestore에 사용자 정보 저장
-      await _firestore.collection('users').doc(id).set({
-        'id': id,
-        'password': password,
-        'nickname': id, // 초기 닉네임은 ID로 설정
-        'favorites': [],
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      // 회원가입 성공 시 ID 저장
-      widget.onLogin(id);
-
-      // HomeScreen으로 이동
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HomeScreen(
-            currentUserId: id,
-            onLogout: widget.onLogin,
-          ),
-        ),
+      final Result<void> created = await _repository.createUser(
+        id: id,
+        password: password,
+        nickname: id,
       );
-    } catch (e) {
-      setState(() {
-        _errorMessage = AppLocalizations.of(context)!.signupError(e.toString()); // 다국어 적용
-      });
+      if (!mounted) {
+        return;
+      }
+
+      if (created.isFailure) {
+        final AppError error =
+            created.errorOrNull ?? const UnknownError(message: 'unknown error');
+        setState(() {
+          _errorMessage = l10n.signupError(error.userMessage);
+        });
+        return;
+      }
+
+      _completeAuthentication(id);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
