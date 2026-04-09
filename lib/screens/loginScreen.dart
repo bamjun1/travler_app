@@ -174,15 +174,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       // ID 중복 확인
-      QuerySnapshot query = await _firestore
-          .collection('users')
-          .where('id', isEqualTo: id)
-          .limit(1)
-          .get();
+      final Result<UserCredentials?> existing =
+          await _repository.findCredentials(id);
+      if (!mounted) {
+        return;
+      }
 
-      if (query.docs.isNotEmpty) {
+      if (existing.isFailure) {
+        final AppError error = existing.errorOrNull ??
+            const UnknownError(message: 'unknown error');
         setState(() {
-          _errorMessage = AppLocalizations.of(context)!.idAlreadyExists; // 다국어 적용
+          _errorMessage = l10n.signupError(error.userMessage);
         });
         return;
       }
