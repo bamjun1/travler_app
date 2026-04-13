@@ -259,9 +259,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isLoginMode
-            ? AppLocalizations.of(context)!.loginTitle
-            : AppLocalizations.of(context)!.signUpTitle), // 다국어 적용
+        title: Text(_isLoginMode ? l10n.loginTitle : l10n.signUpTitle),
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -269,7 +267,9 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             TextField(
+              key: const Key('login_id_field'),
               controller: _idController,
+              enabled: !_isSubmitting,
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context)!.idLabel, // 다국어 적용
                 border: const OutlineInputBorder(),
