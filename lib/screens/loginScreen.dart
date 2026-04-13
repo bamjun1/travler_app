@@ -225,11 +225,38 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // 인증 성공 공통 처리: 콜백 호출 후 홈 화면으로 교체 이동
+  void _completeAuthentication(String id) {
+    widget.onLogin(id);
+    final Widget destination = widget.homeBuilder?.call(context, id) ??
+        HomeScreen(currentUserId: id, onLogout: widget.onLogin);
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(builder: (BuildContext context) => destination),
+    );
+  }
+
+  // 로그인/회원가입 모드 전환
+  void _toggleMode() {
+    if (_isSubmitting) {
+      return;
+    }
+    setState(() {
+      _isLoginMode = !_isLoginMode;
+      _errorMessage = null;
+      _idController.clear();
+      _passwordController.clear();
+      _confirmPasswordController.clear();
+    });
+  }
+
   // build: 로그인/회원가입 화면 UI 렌더링
-  // 역할: 입력 필드, 버튼, 에러 메시지 표시
+  // 역할: 입력 필드, 버튼, 로딩/에러 메시지 표시
   // 분류: 디자인 (UI 구성)
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_isLoginMode
