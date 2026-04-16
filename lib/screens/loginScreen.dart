@@ -271,13 +271,15 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _idController,
               enabled: !_isSubmitting,
               decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.idLabel, // 다국어 적용
+                labelText: l10n.idLabel,
                 border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16.0),
             TextField(
+              key: const Key('login_password_field'),
               controller: _passwordController,
+              enabled: !_isSubmitting,
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context)!.passwordLabel, // 다국어 적용
                 border: const OutlineInputBorder(),
