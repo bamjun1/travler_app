@@ -293,7 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: _confirmPasswordController,
                 enabled: !_isSubmitting,
                 decoration: InputDecoration(
-                  labelText: AppLocalizations.of(context)!.confirmPasswordLabel, // 다국어 적용
+                  labelText: l10n.confirmPasswordLabel,
                   border: const OutlineInputBorder(),
                 ),
                 obscureText: true,
@@ -303,14 +303,24 @@ class _LoginScreenState extends State<LoginScreen> {
             if (_errorMessage != null)
               Text(
                 _errorMessage!,
+                key: const Key('login_error_message'),
                 style: const TextStyle(color: Colors.red),
               ),
             const SizedBox(height: 16.0),
             ElevatedButton(
-              onPressed: _isLoginMode ? _login : _signUp,
-              child: Text(_isLoginMode
-                  ? AppLocalizations.of(context)!.loginButton
-                  : AppLocalizations.of(context)!.signUpButton), // 다국어 적용
+              key: const Key('login_submit_button'),
+              onPressed:
+                  _isSubmitting ? null : (_isLoginMode ? _login : _signUp),
+              child: _isSubmitting
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(
+                        key: Key('login_loading_indicator'),
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : Text(_isLoginMode ? l10n.loginButton : l10n.signUpButton),
             ),
             const SizedBox(height: 8.0),
             TextButton(
