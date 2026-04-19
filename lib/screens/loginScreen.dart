@@ -281,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _passwordController,
               enabled: !_isSubmitting,
               decoration: InputDecoration(
-                labelText: AppLocalizations.of(context)!.passwordLabel, // 다국어 적용
+                labelText: l10n.passwordLabel,
                 border: const OutlineInputBorder(),
               ),
               obscureText: true,
@@ -289,7 +289,9 @@ class _LoginScreenState extends State<LoginScreen> {
             if (!_isLoginMode) ...[
               const SizedBox(height: 16.0),
               TextField(
+                key: const Key('login_confirm_password_field'),
                 controller: _confirmPasswordController,
+                enabled: !_isSubmitting,
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(context)!.confirmPasswordLabel, // 다국어 적용
                   border: const OutlineInputBorder(),
