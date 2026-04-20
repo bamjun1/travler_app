@@ -324,18 +324,11 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 8.0),
             TextButton(
-              onPressed: () {
-                setState(() {
-                  _isLoginMode = !_isLoginMode;
-                  _errorMessage = null;
-                  _idController.clear();
-                  _passwordController.clear();
-                  _confirmPasswordController.clear();
-                });
-              },
-              child: Text(_isLoginMode
-                  ? AppLocalizations.of(context)!.switchToSignUp
-                  : AppLocalizations.of(context)!.switchToLogin), // 다국어 적용
+              key: const Key('login_switch_mode_button'),
+              onPressed: _isSubmitting ? null : _toggleMode,
+              child: Text(
+                _isLoginMode ? l10n.switchToSignUp : l10n.switchToLogin,
+              ),
             ),
           ],
         ),

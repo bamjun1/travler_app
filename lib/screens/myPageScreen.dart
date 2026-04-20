@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:app_for_traveler/core/core.dart';
+import 'package:app_for_traveler/models/user_profile.dart';
 import 'package:app_for_traveler/screens/loginScreen.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트 추가
 
