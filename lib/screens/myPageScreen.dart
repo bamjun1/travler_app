@@ -3,20 +3,33 @@ import 'dart:async';
 import 'package:app_for_traveler/core/core.dart';
 import 'package:app_for_traveler/models/user_profile.dart';
 import 'package:app_for_traveler/screens/loginScreen.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트 추가
+import 'package:app_for_traveler/services/user_repository.dart';
+import 'package:app_for_traveler/utils/validators.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 
 // 마이페이지 화면 StatefulWidget
 // 역할: 사용자 프로필 관리 및 찜한 장소 목록 표시
 class MyPageScreen extends StatefulWidget {
-  final String currentUserId; // 현재 사용자 ID
-  final Function(String?) onLogout; // 로그아웃 콜백
-  final Function(String) onPlaceSelected; // 장소 선택 콜백
+  /// 현재 사용자 ID.
+  final String currentUserId;
+
+  /// 로그아웃 콜백.
+  final Function(String?) onLogout;
+
+  /// 장소 선택 콜백.
+  final Function(String) onPlaceSelected;
+
+  /// 사용자 저장소. 지정하지 않으면 Firestore 기반 구현을 사용한다.
+  final UserRepository? repository;
 
   const MyPageScreen({
     super.key,
     required this.currentUserId,
     required this.onLogout,
     required this.onPlaceSelected,
+    this.repository,
   });
 
   @override
