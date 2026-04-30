@@ -37,18 +37,26 @@ class MyPageScreen extends StatefulWidget {
 }
 
 // MyPageScreen 상태 관리 클래스
-// 역할: 닉네임, 찜 목록, 에러 메시지 관리 및 실시간 데이터 리스닝
+// 역할: 프로필(닉네임/찜 목록)을 AsyncState로 관리하고 실시간 스트림을 반영
 class _MyPageScreenState extends State<MyPageScreen> {
   final TextEditingController _nicknameController = TextEditingController();
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  String? _nickname; // 사용자 닉네임
-  String? _errorMessage; // 에러 메시지
-  List<String> _favorites = []; // 찜한 장소 ID 목록
-  StreamSubscription<DocumentSnapshot>? _userSubscription; // Firestore 실시간 리스너
+  late final UserRepository _repository;
+
+  AsyncState<UserProfile?> _profileState = const AsyncIdle<UserProfile?>();
+  AppError? _realtimeError; // 실시간 스트림 오류
+  String? _errorMessage; // 닉네임 수정 검증/저장 오류
+  bool _isUpdatingNickname = false; // 중복 수정 요청 방지
+  bool _isLoggingOut = false; // 중복 로그아웃 방지
+  bool _hasSyncedNickname = false; // 사용자 입력 덮어쓰기 방지
+  StreamSubscription<Result<UserProfile?>>? _profileSubscription;
+  final Map<String, Future<Result<String?>>> _placeNameFutures =
+      <String, Future<Result<String?>>>{};
+
+  // 찜한 장소 ID 목록
+  List<String> get _favorites =>
+      _profileState.dataOrNull?.favorites ?? const <String>[];
 
   // initState: 위젯 초기화, 사용자 데이터 로드 및 실시간 리스너 설정
-  // 역할: 초기 데이터 로드 및 리스너 초기화
-  // 분류: 로직
   @override
   void initState() {
     super.initState();
