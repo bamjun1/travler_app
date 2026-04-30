@@ -74,35 +74,61 @@ class _MyPageScreenState extends State<MyPageScreen> {
     super.dispose();
   }
 
-  // _loadUserData: Firestore에서 사용자 데이터(닉네임, 찜 목록) 로드
-  // 역할: 초기 사용자 데이터 조회 및 상태 업데이트
-  // 분류: 로직
-  Future<void> _loadUserData() async {
-    try {
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
-      if (userDoc.exists) {
-        setState(() {
-          _nickname = userDoc['nickname'] ?? widget.currentUserId;
-          _nicknameController.text = _nickname!;
-          _favorites = List<String>.from(userDoc['favorites'] ?? []);
-        });
-      }
-    } catch (e) {
-      setState(() {
-        // AppLocalizations.of(context)!.userDataLoadError(e.toString())
-        // 컨텍스트가 아직 유효하지 않을 수 있으므로, build 메서드 내부에서만 사용하는 것이 안전합니다.
-        // 여기서는 임시로 하드코딩된 문자열을 유지합니다. 실제 앱에서는 더 견고한 에러 처리 필요.
-        _errorMessage = '사용자 데이터를 불러오는 중 오류가 발생했습니다: $e';
-      });
+  // _loadProfile: Firestore에서 사용자 프로필(닉네임, 찜 목록) 로드
+  // 역할: 초기 사용자 데이터 조회 및 상태 업데이트(로딩/데이터/실패)
+  Future<void> _loadProfile() async {
+    if (_profileState.isLoading) {
+      return;
     }
+
+    setState(() {
+      _profileState = const AsyncLoading<UserProfile?>();
+    });
+
+    final Result<UserProfile?> result =
+        await _repository.fetchProfile(widget.currentUserId);
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      if (result.isSuccess) {
+        final UserProfile? profile = result.dataOrNull;
+        if (profile == null) {
+          _profileState = const AsyncFailure<UserProfile?>(
+            AuthError(message: 'user_not_found', reason: 'user_not_found'),
+          );
+        } else {
+          _profileState = AsyncData<UserProfile?>(profile);
+          _syncNicknameController(profile.nickname);
+        }
+        return;
+      }
+
+      // 이미 실시간 스트림으로 데이터를 받은 경우 실패로 덮어쓰지 않는다.
+      if (!_profileState.hasData) {
+        _profileState = AsyncFailure<UserProfile?>(
+          result.errorOrNull ?? const UnknownError(message: 'unknown error'),
+        );
+      }
+    });
   }
 
-  // _setupRealtimeListener: Firestore 실시간 리스너 설정
-  // 역할: 사용자 찜 목록 실시간 업데이트
-  // 분류: 로직
-  void _setupRealtimeListener() {
-    _userSubscription = _firestore.collection('users').doc(widget.currentUserId).snapshots().listen((snapshot) {
-      if (snapshot.exists) {
+  // _subscribeProfile: 프로필 실시간 스트림 구독
+  // 역할: 찜 목록/닉네임 변경을 실시간으로 반영하고 오류는 상태로 보관
+  void _subscribeProfile() {
+    _profileSubscription = _repository
+        .watchProfile(widget.currentUserId)
+        .listen((Result<UserProfile?> result) {
+      if (!mounted) {
+        return;
+      }
+
+      if (result.isSuccess) {
+        final UserProfile? profile = result.dataOrNull;
+        if (profile == null) {
+          return;
+        }
         setState(() {
           _favorites = List<String>.from(snapshot['favorites'] ?? []);
         });
