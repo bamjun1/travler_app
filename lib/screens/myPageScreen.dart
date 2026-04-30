@@ -60,16 +60,17 @@ class _MyPageScreenState extends State<MyPageScreen> {
   @override
   void initState() {
     super.initState();
-    _loadUserData();
-    _setupRealtimeListener();
+    _repository =
+        widget.repository ?? FirestoreUserRepository(FirebaseFirestore.instance);
+    unawaited(_loadProfile());
+    _subscribeProfile();
   }
 
   // dispose: 리스너 해제 및 리소스 정리
-  // 역할: 리스너 종료
-  // 분류: 로직
   @override
   void dispose() {
-    _userSubscription?.cancel();
+    _profileSubscription?.cancel();
+    _nicknameController.dispose();
     super.dispose();
   }
 
