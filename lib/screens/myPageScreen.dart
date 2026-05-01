@@ -130,10 +130,21 @@ class _MyPageScreenState extends State<MyPageScreen> {
           return;
         }
         setState(() {
-          _favorites = List<String>.from(snapshot['favorites'] ?? []);
+          _realtimeError = null;
+          _profileState = AsyncData<UserProfile?>(profile);
+          _syncNicknameController(profile.nickname);
         });
+        return;
       }
-    }, onError: (e) {
+
+      setState(() {
+        _realtimeError =
+            result.errorOrNull ?? const UnknownError(message: 'unknown error');
+      });
+    }, onError: (Object error, StackTrace stackTrace) {
+      if (!mounted) {
+        return;
+      }
       setState(() {
         // AppLocalizations.of(context)!.realtimeDataError(e.toString())
         // 컨텍스트가 아직 유효하지 않을 수 있으므로, build 메서드 내부에서만 사용하는 것이 안전합니다.
