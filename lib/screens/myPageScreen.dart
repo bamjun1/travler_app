@@ -146,19 +146,40 @@ class _MyPageScreenState extends State<MyPageScreen> {
         return;
       }
       setState(() {
-        // AppLocalizations.of(context)!.realtimeDataError(e.toString())
-        // 컨텍스트가 아직 유효하지 않을 수 있으므로, build 메서드 내부에서만 사용하는 것이 안전합니다.
-        // 여기서는 임시로 하드코딩된 문자열을 유지합니다. 실제 앱에서는 더 견고한 에러 처리 필요.
-        _errorMessage = '실시간 데이터 감지 중 오류가 발생했습니다: $e';
+        _realtimeError = ErrorMapper.toAppError(error, stackTrace: stackTrace);
       });
     });
   }
 
-  // _updateNickname: Firestore에 닉네임 업데이트
-  // 역할: 사용자 닉네임 수정 및 저장
-  // 분류: 로직
+  // 사용자 입력을 덮어쓰지 않도록 최초 1회만 컨트롤러를 동기화한다.
+  void _syncNicknameController(String nickname) {
+    if (_hasSyncedNickname) {
+      return;
+    }
+    _hasSyncedNickname = true;
+    _nicknameController.text = nickname;
+  }
+
+  // 검증 실패 사유를 사용자 문구로 변환한다.
+  String _nicknameErrorMessage(
+    AppLocalizations l10n,
+    NicknameValidationError error,
+  ) =>
+      switch (error) {
+        NicknameValidationError.empty => l10n.enterNicknamePrompt,
+        NicknameValidationError.tooLong => l10n.nicknameLengthWarning,
+      };
+
+  // _updateNickname: 저장소에 닉네임 업데이트
+  // 역할: 입력 검증 후 닉네임 저장, 중복 요청 방지, 결과/오류 반영
   Future<void> _updateNickname() async {
-    final l10n = AppLocalizations.of(context)!; // l10n 인스턴스를 가져옵니다.
+    if (_isUpdatingNickname) {
+      return;
+    }
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) {
+      return;
+    }
 
     String newNickname = _nicknameController.text.trim();
     if (newNickname.isEmpty) {
