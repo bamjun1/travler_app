@@ -181,13 +181,21 @@ class _MyPageScreenState extends State<MyPageScreen> {
       return;
     }
 
-    String newNickname = _nicknameController.text.trim();
-    if (newNickname.isEmpty) {
+    final String newNickname =
+        Validators.normalizeNickname(_nicknameController.text);
+    final NicknameValidationError? validationError =
+        Validators.validateNickname(newNickname);
+    if (validationError != null) {
       setState(() {
-        _errorMessage = l10n.enterNicknamePrompt; // 다국어 적용
+        _errorMessage = _nicknameErrorMessage(l10n, validationError);
       });
       return;
     }
+
+    setState(() {
+      _isUpdatingNickname = true;
+      _errorMessage = null;
+    });
 
     try {
       await _firestore.collection('users').doc(widget.currentUserId).update({
