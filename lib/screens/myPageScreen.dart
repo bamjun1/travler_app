@@ -198,19 +198,34 @@ class _MyPageScreenState extends State<MyPageScreen> {
     });
 
     try {
-      await _firestore.collection('users').doc(widget.currentUserId).update({
-        'nickname': newNickname,
-      });
-      setState(() {
-        _nickname = newNickname;
-        _errorMessage = null;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.nicknameUpdated)), // 다국어 적용
+      final Result<void> result = await _repository.updateNickname(
+        widget.currentUserId,
+        newNickname,
       );
-    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      if (result.isSuccess) {
+        setState(() {
+          final UserProfile? current = _profileState.dataOrNull;
+          if (current != null) {
+            _profileState = AsyncData<UserProfile?>(
+              current.copyWith(nickname: newNickname),
+            );
+          }
+          _errorMessage = null;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.nicknameUpdated)),
+        );
+        return;
+      }
+
+      final AppError error =
+          result.errorOrNull ?? const UnknownError(message: 'unknown error');
       setState(() {
-        _errorMessage = l10n.nicknameUpdateError(e.toString()); // 다국어 적용
+        _errorMessage = l10n.nicknameUpdateError(error.userMessage);
       });
     }
   }
