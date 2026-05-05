@@ -227,17 +227,36 @@ class _MyPageScreenState extends State<MyPageScreen> {
       setState(() {
         _errorMessage = l10n.nicknameUpdateError(error.userMessage);
       });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdatingNickname = false;
+        });
+      }
     }
   }
 
   // _logout: 로그아웃 처리 및 로그인 화면으로 이동
-  // 역할: 사용자 로그아웃 및 네비게이션
-  // 분류: 로직
-  Future<void> _logout() async {
+  void _logout() {
+    if (_isLoggingOut) {
+      return;
+    }
+    _isLoggingOut = true;
     widget.onLogout(null);
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => LoginScreen(onLogin: widget.onLogout)),
+      MaterialPageRoute<void>(
+        builder: (BuildContext context) =>
+            LoginScreen(onLogin: widget.onLogout),
+      ),
+    );
+  }
+
+  // 장소 이름 조회 결과를 캐시해 재빌드마다 재요청하지 않는다.
+  Future<Result<String?>> _placeNameFuture(String placeId) {
+    return _placeNameFutures.putIfAbsent(
+      placeId,
+      () => _repository.fetchPlaceName(placeId),
     );
   }
 
