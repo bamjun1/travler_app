@@ -265,17 +265,20 @@ class _MyPageScreenState extends State<MyPageScreen> {
   // 분류: 디자인
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스를 가져옵니다.
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
 
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(l10n.myPageTitle(widget.currentUserId)), // 다국어 적용
-          bottom: TabBar( // const 제거
+          title: Text(l10n.myPageTitle(widget.currentUserId)),
+          bottom: TabBar(
             tabs: [
-              Tab(text: l10n.profileTab), // 다국어 적용
-              Tab(text: l10n.favoritesTab), // 다국어 적용
+              Tab(key: const Key('my_page_profile_tab'), text: l10n.profileTab),
+              Tab(
+                key: const Key('my_page_favorites_tab'),
+                text: l10n.favoritesTab,
+              ),
             ],
           ),
         ),
