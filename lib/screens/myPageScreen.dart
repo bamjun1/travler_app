@@ -284,53 +284,97 @@ class _MyPageScreenState extends State<MyPageScreen> {
         ),
         body: TabBarView(
           children: [
-            // 프로필 탭: 닉네임 수정 및 로그아웃 UI
-            // 역할: 사용자 프로필 정보 표시 및 수정
-            // 분류: 디자인
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text( // const 제거
-                    l10n.nicknameLabel, // 다국어 적용
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            _buildProfileTab(l10n),
+            _buildFavoritesTab(l10n),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // 프로필 탭: 로딩/실패/데이터 상태 분기 + 닉네임 수정/로그아웃 UI
+  Widget _buildProfileTab(AppLocalizations l10n) {
+    final AppError? loadError = _profileState.errorOrNull;
+    if (loadError != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.userDataLoadError(loadError.userMessage),
+                key: const Key('my_page_load_error'),
+                style: const TextStyle(color: Colors.red),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12.0),
+              ElevatedButton(
+                key: const Key('my_page_retry_button'),
+                onPressed: _loadProfile,
+                child: Text(l10n.retryButton),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final AppError? realtimeError = _realtimeError;
+
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_profileState.isLoading)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 8.0),
+              child: LinearProgressIndicator(
+                key: Key('my_page_loading_indicator'),
+              ),
+            ),
+          Text(
+            l10n.nicknameLabel,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8.0),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('my_page_nickname_field'),
+                  controller: _nicknameController,
+                  enabled: !_isUpdatingNickname,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
                   ),
-                  const SizedBox(height: 8.0),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _nicknameController,
-                          decoration: const InputDecoration(
-                            border: OutlineInputBorder(),
-                          ),
+                ),
+              ),
+              const SizedBox(width: 8.0),
+              ElevatedButton(
+                key: const Key('my_page_update_nickname_button'),
+                onPressed: _isUpdatingNickname ? null : _updateNickname,
+                child: _isUpdatingNickname
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(
+                          key: Key('my_page_update_loading_indicator'),
+                          strokeWidth: 2,
                         ),
-                      ),
-                      const SizedBox(width: 8.0),
-                      ElevatedButton(
-                        onPressed: _updateNickname,
-                        child: Text(l10n.modifyButton), // 다국어 적용
-                      ),
-                    ],
-                  ),
-                  if (_errorMessage != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8.0),
-                      child: Text(
-                        _errorMessage!,
-                        style: const TextStyle(color: Colors.red),
-                      ),
-                    ),
-                  const Spacer(),
-                  Align(
-                    alignment: Alignment.center,
-                    child: TextButton(
-                      onPressed: _logout,
-                      child: Text(l10n.logoutButton), // 다국어 적용
-                    ),
-                  ),
-                ],
+                      )
+                    : Text(l10n.modifyButton),
+              ),
+            ],
+          ),
+          if (_errorMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8.0),
+              child: Text(
+                _errorMessage!,
+                key: const Key('my_page_error_message'),
+                style: const TextStyle(color: Colors.red),
               ),
             ),
             // 찜한 목록 탭: 찜한 장소 목록 표시
