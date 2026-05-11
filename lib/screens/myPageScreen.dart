@@ -377,39 +377,37 @@ class _MyPageScreenState extends State<MyPageScreen> {
                 style: const TextStyle(color: Colors.red),
               ),
             ),
-            // 찜한 목록 탭: 찜한 장소 목록 표시
-            // 역할: 찜한 장소 목록 UI 표시
-            // 분류: 디자인
+          if (realtimeError != null)
             Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: _favorites.isEmpty
-                  ? Center(child: Text(l10n.noFavoritesMessage)) // 다국어 적용
-                  : ListView.builder(
-                itemCount: _favorites.length,
-                itemBuilder: (context, index) {
-                  final placeId = _favorites[index];
-                  return ListTile(
-                    title: FutureBuilder<DocumentSnapshot>(
-                      future: _firestore.collection('places').doc(placeId).get(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return Text(l10n.loadingText); // 다국어 적용
-                        }
-                        if (snapshot.hasError || !snapshot.hasData || !snapshot.data!.exists) {
-                          return Text(placeId); // 데이터를 가져오지 못하면 ID라도 표시
-                        }
-                        final placeData = snapshot.data!.data() as Map<String, dynamic>;
-                        return Text(placeData['name'] as String? ?? placeId);
-                      },
-                    ),
-                    onTap: () {
-                      widget.onPlaceSelected(placeId);
-                    },
-                  );
-                },
+              padding: const EdgeInsets.only(top: 8.0),
+              child: Text(
+                l10n.realtimeDataError(realtimeError.userMessage),
+                key: const Key('my_page_realtime_error'),
+                style: const TextStyle(color: Colors.red),
               ),
             ),
-          ],
+          const Spacer(),
+          Align(
+            alignment: Alignment.center,
+            child: TextButton(
+              key: const Key('my_page_logout_button'),
+              onPressed: _logout,
+              child: Text(l10n.logoutButton),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 찜한 목록 탭: 로딩/실패/빈 목록/목록 표시
+  Widget _buildFavoritesTab(AppLocalizations l10n) {
+    final List<String> favorites = _favorites;
+
+    if (_profileState.isLoading && favorites.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(
+          key: Key('my_page_favorites_loading_indicator'),
         ),
       ),
     );
