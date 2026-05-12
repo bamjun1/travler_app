@@ -409,6 +409,63 @@ class _MyPageScreenState extends State<MyPageScreen> {
         child: CircularProgressIndicator(
           key: Key('my_page_favorites_loading_indicator'),
         ),
+      );
+    }
+
+    final AppError? loadError = _profileState.errorOrNull;
+    if (loadError != null && favorites.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Text(
+            l10n.userDataLoadError(loadError.userMessage),
+            key: const Key('my_page_favorites_error'),
+            style: const TextStyle(color: Colors.red),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    if (favorites.isEmpty) {
+      return Center(
+        child: Text(
+          l10n.noFavoritesMessage,
+          key: const Key('my_page_empty_favorites'),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: ListView.builder(
+        itemCount: favorites.length,
+        itemBuilder: (BuildContext context, int index) {
+          final String placeId = favorites[index];
+          return ListTile(
+            key: ValueKey<String>('my_page_favorite_$placeId'),
+            title: FutureBuilder<Result<String?>>(
+              future: _placeNameFuture(placeId),
+              builder: (
+                BuildContext context,
+                AsyncSnapshot<Result<String?>> snapshot,
+              ) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Text(l10n.loadingText);
+                }
+                final String? name = snapshot.data?.dataOrNull;
+                if (name == null || name.isEmpty) {
+                  // 데이터를 가져오지 못하면 ID라도 표시한다.
+                  return Text(placeId);
+                }
+                return Text(name);
+              },
+            ),
+            onTap: () {
+              widget.onPlaceSelected(placeId);
+            },
+          );
+        },
       ),
     );
   }
