@@ -31,11 +31,29 @@
   - `kakao_api_service_test.dart`: 카테고리 페이지네이션, 키워드 인코딩, 손상 문서 건너뛰기, 최대 45페이지 상한, 페이지 실패 시 전체 실패, HTTP 오류, 타임아웃
   - `kakao_translation_service_test.dart`: 번역문 추출, 입력 검증, HTTP 오류, 빈 응답/구조 오류, 타임아웃, `translateOrFallback` 대체 및 검증 오류 전파
 - API 키 컴파일 타임 주입 지원: `KAKAO_REST_API_KEY`, `DISASTER_API_KEY` (`--dart-define`)
+- 로그인/마이페이지 입력 검증·상태 관리 강화
+  - `lib/utils/validators.dart`: 로그인/회원가입/닉네임 검증 순수 함수(`Validators`, `AuthValidationError`, `NicknameValidationError`)
+  - `lib/models/user_profile.dart`: `UserProfile`(방어적 문서 변환, 찜 목록 중복 제거/불변화), `UserCredentials`
+  - `lib/services/user_repository.dart`: `UserRepository` 계약과 `FirestoreUserRepository` 구현(모든 결과를 `Result`로 반환)
+  - `test/utils/validators_test.dart`, `test/models/user_profile_test.dart` 단위 테스트 추가
+  - `test/screens/login_screen_test.dart`, `test/screens/my_page_screen_test.dart` 위젯 테스트 및 `test/helpers/fake_user_repository.dart` 추가
+  - i18n 키 `nicknameLengthWarning`, `retryButton` 추가(ko/en)
 - README에 프로젝트 구조, 계층 규칙, 오류 처리 모델(오류 코드 포함), 서비스 API 계약/타임아웃/번역 대체 전략, 앱 시작 흐름, 정적 분석 규칙 문서화
 - CHANGELOG 파일 도입
 
 ### Changed
 
+- `lib/screens/loginScreen.dart`
+  - 입력 검증을 `Validators`로 분리하고 로그인/회원가입/모드 전환 흐름을 정리
+  - `UserRepository` 주입 지원(미지정 시 Firestore 구현), `homeBuilder`로 이동 대상 화면 주입 가능
+  - 제출 중 중복 요청 방지(`_isSubmitting`), 버튼 비활성화·로딩 인디케이터 표시, 컨트롤러 dispose 추가
+  - 저장소 실패 시 원시 예외 문자열 대신 `AppError.userMessage` 기반 오류 문구 표시
+- `lib/screens/myPageScreen.dart`
+  - 프로필 상태를 `AsyncState<UserProfile?>`로 관리하고 로딩/실패(재시도)/빈 찜 목록 상태 분기 추가
+  - Firestore 직접 접근을 `UserRepository`로 대체(테스트에서 주입 가능)
+  - 실시간 스트림 오류를 상태로 보관해 오류 문구 표시, 이미 로드된 데이터는 유지
+  - 닉네임 검증(`Validators.validateNickname`, 20자 제한)과 저장 중 중복 요청 방지·로딩 표시 추가
+  - 장소 이름 조회 결과를 캐시해 재빌드마다 재요청하지 않도록 변경
 - `lib/services/disaster_api_service.dart`, `lib/services/kakao_api_service.dart`, `lib/services/kakao_translation_service.dart` 서비스 계층 통합 정리
   - 모든 공개 조회 메서드가 `Future<Result<T>>`를 반환하도록 변경하고 예외 전파 제거
   - 생성자로 `http.Client`/타임아웃/API 키/시계 주입 가능하도록 변경(테스트 용이성 확보)
@@ -72,6 +90,10 @@
 - 카카오맵 API 오류/타임아웃이 빈 목록으로 조용히 처리되어 동기화가 완료로 오인되던 문제
 - 재난문자 API의 빈 응답/잘못된 JSON/항목 누락 시 원시 예외가 화면으로 전파되던 문제
 - 번역 API의 빈 응답/`translated_text` 누락 시 `RangeError`/`TypeError` 등 원시 예외가 발생하던 문제
+
+- 로그인 화면에서 제출 버튼을 연속으로 눌러 요청이 중복 전송되던 문제
+- 마이페이지에서 사용자 문서가 없거나 실시간 스트림이 실패하면 오류 표시 없이 무시되던 문제
+- 로그인/마이페이지 화면 종료 시 `TextEditingController`가 해제되지 않던 문제
 
 ## [1.0.0] - 2025-08-11
 
