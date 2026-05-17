@@ -205,6 +205,8 @@ flutter test                       # 전체 테스트
 flutter test test/core             # core 계층 테스트만 실행
 flutter test test/models           # 모델 테스트만 실행
 flutter test test/services         # 서비스 계층 테스트만 실행
+flutter test test/screens          # 화면 위젯 테스트만 실행
+flutter test test/utils            # 유틸리티 테스트만 실행
 ```
 
 `test/core`에는 오류 모델/매퍼, `Result`, `AsyncState`의 경계 조건 테스트가 있습니다.
@@ -212,6 +214,11 @@ flutter test test/services         # 서비스 계층 테스트만 실행
 타입 오류, 방어적 정규화, JSON 왕복 직렬화 테스트가 있습니다.
 `test/services`에는 세 외부 API 서비스의 성공 변환, HTTP 4xx/5xx, 빈 응답, 잘못된 JSON/페이로드,
 좌표 범위 보정, 페이지네이션 상한, 타임아웃, API 키 누락, 번역 대체 전략 테스트가 있습니다.
+`test/utils/validators_test.dart`에는 로그인/회원가입/닉네임 검증 규칙(공백 trim, 경계 길이 포함) 테스트가 있습니다.
+`test/models/user_profile_test.dart`에는 프로필 방어적 변환(누락/타입 오류/중복 제거/불변 목록) 테스트가 있습니다.
+`test/screens/login_screen_test.dart`와 `test/screens/my_page_screen_test.dart`에는
+`FakeUserRepository`(`test/helpers/fake_user_repository.dart`)를 주입한 위젯 테스트로
+입력 검증 오류, 로딩/실패/빈 상태, 재시도, 중복 제출 방지, 화면 전환 흐름을 검증합니다.
 
 ## 변경 이력
 
