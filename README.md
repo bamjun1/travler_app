@@ -60,10 +60,12 @@ lib/
   l10n/                  # ARB 다국어 리소스 (ko/en)
   models/                # 도메인 모델
   screens/               # 화면 위젯
-  services/              # API/외부 연동 서비스 (모든 공개 메서드는 Result 반환)
-  utils/                 # 확장(extension) 유틸리티
+  services/              # API/외부 연동 서비스 + UserRepository (모든 공개 메서드는 Result 반환)
+  utils/                 # 확장(extension) 유틸리티, 순수 입력 검증(validators.dart)
   main.dart              # 부트스트랩 + 루트 위젯
 test/                    # 단위/위젯 테스트
+  helpers/               # FakeUserRepository 등 테스트 대역
+  screens/               # 로그인/마이페이지 위젯 테스트
 ```
 
 ### 계층 규칙
@@ -143,6 +145,33 @@ test/                    # 단위/위젯 테스트
 - `toJson()`은 Firestore 저장 형식(`latitude`/`longitude` 평면 필드, `reviews` 배열)과 동일한 맵을 반환합니다.
 - `reviews`/`reports`는 불변 목록이며, `Review.rating`은 `0~5`, `likes`는 `0` 이상으로 정규화됩니다.
 - 파싱 실패는 `ParsingError(source: 'Place' | 'Review')`로 표현되어 `Result`/`AsyncState` 흐름과 일관됩니다.
+
+## 로그인/회원가입 화면 (`lib/screens/loginScreen.dart`)
+
+- 입력 검증 규칙은 `lib/utils/validators.dart`의 순수 함수로 분리되어 있습니다.
+  - 로그인: ID/비밀번호가 비어 있으면(공백만 있는 값 포함) `idPasswordEmpty` 문구를 표시합니다.
+  - 회원가입: 필수 값 누락(`allFieldsRequired`) → 비밀번호 확인 불일치(`passwordConfirmMismatch`)
+    → 비밀번호 6자 미만(`passwordLengthWarning`) 순으로 검사합니다.
+  - 입력값은 조회/저장 전에 앞뒤 공백을 제거(trim)합니다.
+- 인증/저장은 `UserRepository`(`lib/services/user_repository.dart`)로 추상화되어 있으며
+  화면 생성자로 주입할 수 있습니다(미지정 시 `FirestoreUserRepository` 사용).
+- 제출 중에는 중복 요청을 막고(`_isSubmitting`), 버튼을 비활성화하며 로딩 인디케이터를 표시합니다.
+- 저장소 조회 실패는 `AppError.userMessage`를 `loginError`/`signupError` 문구로 감싸 표시합니다.
+- 인증 성공 시 `onLogin(id)` 호출 후 `HomeScreen`으로 교체 이동합니다(테스트에서는 `homeBuilder`로 대체).
+
+## 마이페이지 (`lib/screens/myPageScreen.dart`)
+
+- 프로필(닉네임/찜 목록) 상태는 `AsyncState<UserProfile?>`로 관리합니다.
+  - 로딩: 프로필 탭 진행 바, 찜 목록 탭 로딩 인디케이터
+  - 실패: `userDataLoadError` 문구와 재시도 버튼(`retryButton`)
+  - 사용자 문서가 없는 경우: 오류 상태로 처리해 재시도를 유도
+  - 찜 목록이 비어 있으면 `noFavoritesMessage` 빈 상태 문구 표시
+- `UserRepository.watchProfile` 스트림으로 닉네임/찜 목록 실시간 변경을 반영하며,
+  스트림 오류는 `realtimeDataError` 문구로 표시하고 이미 로드된 데이터는 유지합니다.
+- 닉네임 검증(`Validators.validateNickname`): 공백만 있는 값은 `enterNicknamePrompt`,
+  20자 초과는 `nicknameLengthWarning`. 저장 중에는 중복 요청을 막고 로딩 인디케이터를 표시합니다.
+- 찜한 장소 이름 조회 결과는 캐시해 재빌드마다 재요청하지 않으며, 이름을 못 얻으면 장소 ID를 표시합니다.
+- 로그아웃은 중복 실행을 막고 `LoginScreen`으로 교체 이동합니다.
 
 ## 앱 시작 흐름
 
