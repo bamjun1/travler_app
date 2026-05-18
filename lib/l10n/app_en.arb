@@ -304,5 +304,6 @@
     }
   },
   "closeButton": "Close",
-  "addPlaceTooltip": "Add a new place"
+  "addPlaceTooltip": "Add a new place",
+  "loadMore": "Load more"
 }

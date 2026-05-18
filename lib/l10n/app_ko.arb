@@ -295,5 +295,6 @@
     }
   },
   "closeButton": "닫기",
-  "addPlaceTooltip": "새 장소 추가"
+  "addPlaceTooltip": "새 장소 추가",
+  "loadMore": "더 보기"
 }
