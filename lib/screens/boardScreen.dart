@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:intl/intl.dart';
+import 'package:app_for_traveler/core/core.dart';
+import 'package:app_for_traveler/models/board_post.dart';
 import 'package:app_for_traveler/screens/postDetailScreen.dart';
+import 'package:app_for_traveler/widgets/async_state_view.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import 'package:intl/intl.dart';
 
 class BoardScreen extends StatefulWidget {
   final String currentUserId;
