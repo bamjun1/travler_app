@@ -7,9 +7,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
 
+/// 게시판 화면.
+///
+/// 게시물 목록을 페이지 단위로 불러오고, 로딩/빈 목록/오류 상태를
+/// [AsyncStateView]로 분기한다. 문서 ID가 비어 있는 게시물은 목록에서 제외한다.
 class BoardScreen extends StatefulWidget {
+  /// 현재 사용자 ID(새 글 작성자로 저장된다).
   final String currentUserId;
+
+  /// 현재 사용자 닉네임(없으면 ID로 대체).
   final String? currentUserNickname;
+
+  /// 한 번에 불러오는 게시물 수.
+  final int pageSize;
+
+  /// 기본 페이지 크기.
+  static const int defaultPageSize = 20;
+
+  /// 최대 페이지 크기(과도한 쿼리 방지).
+  static const int maxPageSize = 50;
 
   const BoardScreen({
     super.key,
