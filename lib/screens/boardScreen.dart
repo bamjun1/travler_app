@@ -96,15 +96,24 @@ class _BoardScreenState extends State<BoardScreen> {
     return posts;
   }
 
-  Future<void> _fetchPosts() async {
+  /// 첫 페이지를 불러온다(최초 진입/새로고침/글 작성 후 호출).
+  Future<void> _loadPosts() async {
+    if (!mounted) {
+      return;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
     setState(() {
-      _isLoading = true;
+      _state = const AsyncLoading<List<BoardPost>>();
+      _hasMore = false;
+      _isLoadingMore = false;
+      _lastDocument = null;
     });
 
     try {
-      QuerySnapshot postSnapshot = await _firestore
+      final QuerySnapshot<Map<String, dynamic>> snapshot = await _firestore
           .collection('posts')
           .orderBy('createdAt', descending: true)
+          .limit(_pageSize)
           .get();
 
       List<Map<String, dynamic>> posts = postSnapshot.docs.map((doc) {
