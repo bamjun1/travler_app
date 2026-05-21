@@ -31,21 +31,69 @@ class BoardScreen extends StatefulWidget {
     super.key,
     required this.currentUserId,
     this.currentUserNickname,
+    this.pageSize = defaultPageSize,
   });
 
   @override
-  _BoardScreenState createState() => _BoardScreenState();
+  State<BoardScreen> createState() => _BoardScreenState();
 }
 
 class _BoardScreenState extends State<BoardScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  bool _isLoading = true;
-  List<Map<String, dynamic>> _posts = [];
+
+  AsyncState<List<BoardPost>> _state = const AsyncLoading<List<BoardPost>>();
+  final List<BoardPost> _posts = <BoardPost>[];
+  DocumentSnapshot<Map<String, dynamic>>? _lastDocument;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
+  bool _isSavingPost = false;
+
+  /// 보정된 페이지 크기(0 이하/과도한 값 방어).
+  int get _pageSize {
+    final int size = widget.pageSize;
+    if (size <= 0) {
+      return BoardScreen.defaultPageSize;
+    }
+    if (size > BoardScreen.maxPageSize) {
+      return BoardScreen.maxPageSize;
+    }
+    return size;
+  }
 
   @override
   void initState() {
     super.initState();
-    _fetchPosts();
+    _loadPosts();
+  }
+
+  void _showSnack(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  List<BoardPost> _parsePosts(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+    AppLocalizations l10n,
+  ) {
+    final List<BoardPost> posts = <BoardPost>[];
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+        in snapshot.docs) {
+      final BoardPost? post = BoardPost.tryParse(
+        id: doc.id,
+        data: doc.data(),
+        fallbackTitle: l10n.noTitle,
+        fallbackContent: l10n.noContent,
+        fallbackAuthor: l10n.unknown,
+      );
+      if (post != null) {
+        posts.add(post);
+      }
+    }
+    return posts;
   }
 
   Future<void> _fetchPosts() async {
