@@ -116,25 +116,35 @@ class _BoardScreenState extends State<BoardScreen> {
           .limit(_pageSize)
           .get();
 
-      List<Map<String, dynamic>> posts = postSnapshot.docs.map((doc) {
-        final data = doc.data() as Map<String, dynamic>;
-        return {
-          'id': doc.id,
-          'title': data['title'] as String? ?? AppLocalizations.of(context)!.noTitle,
-          'content': data['content'] as String? ?? AppLocalizations.of(context)!.noContent,
-          'authorId': data['authorId'] as String? ?? AppLocalizations.of(context)!.unknown,
-          'authorNickname': data['authorNickname'] as String? ?? AppLocalizations.of(context)!.unknown,
-          'createdAt': (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-        };
-      }).toList();
-
+      final List<BoardPost> posts = _parsePosts(snapshot, l10n);
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _posts = posts;
-        _isLoading = false;
+        _posts
+          ..clear()
+          ..addAll(posts);
+        _lastDocument = snapshot.docs.isNotEmpty ? snapshot.docs.last : null;
+        _hasMore = snapshot.docs.length == _pageSize;
+        _state = AsyncData<List<BoardPost>>(
+          List<BoardPost>.unmodifiable(_posts),
+        );
       });
     } catch (e) {
+      final AppError error = ErrorMapper.toAppError(e);
+      AppLogger.app.error(
+        '게시물 목록을 불러오지 못했습니다: ${error.message}',
+        e,
+        error.stackTrace,
+      );
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _isLoading = false;
+        _posts.clear();
+        _lastDocument = null;
+        _hasMore = false;
+        _state = AsyncFailure<List<BoardPost>>(error);
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
