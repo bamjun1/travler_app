@@ -146,12 +146,169 @@ class _BoardScreenState extends State<BoardScreen> {
         _hasMore = false;
         _state = AsyncFailure<List<BoardPost>>(error);
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.fetchPostsFailed)),
-        );
-      }
+      _showSnack(l10n.fetchPostsFailed);
     }
+  }
+
+  /// 다음 페이지를 이어 붙인다.
+  ///
+  /// 이미 불러온 문서가 다시 포함되더라도 ID 기준으로 중복을 제거하고,
+  /// 동시 호출/마지막 페이지에서는 새 쿼리를 보내지 않는다.
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore || _lastDocument == null) {
+      return;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
+    setState(() {
+      _isLoadingMore = true;
+    });
+
+    try {
+      final QuerySnapshot<Map<String, dynamic>> snapshot = await _firestore
+          .collection('posts')
+          .orderBy('createdAt', descending: true)
+          .startAfterDocument(_lastDocument!)
+          .limit(_pageSize)
+          .get();
+
+      final List<BoardPost> nextPage = _parsePosts(snapshot, l10n);
+      final Set<String> knownIds =
+          _posts.map((BoardPost post) => post.id).toSet();
+      final List<BoardPost> appended = nextPage
+          .where((BoardPost post) => !knownIds.contains(post.id))
+          .toList();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _posts.addAll(appended);
+        if (snapshot.docs.isNotEmpty) {
+          _lastDocument = snapshot.docs.last;
+        }
+        _hasMore = snapshot.docs.length == _pageSize;
+        _isLoadingMore = false;
+        _state = AsyncData<List<BoardPost>>(
+          List<BoardPost>.unmodifiable(_posts),
+        );
+      });
+    } catch (e) {
+      final AppError error = ErrorMapper.toAppError(e);
+      AppLogger.app.error(
+        '다음 게시물 페이지를 불러오지 못했습니다: ${error.message}',
+        e,
+        error.stackTrace,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isLoadingMore = false;
+      });
+      _showSnack(l10n.fetchPostsFailed);
+    }
+  }
+
+  /// 게시물 상세로 이동한다. 문서 ID가 비어 있으면 이동하지 않는다.
+  void _openPostDetail(
+    BuildContext context,
+    AppLocalizations l10n,
+    BoardPost post,
+  ) {
+    if (!post.hasValidId) {
+      _showSnack(l10n.postDetailNavigationError);
+      return;
+    }
+    try {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PostDetailScreen(
+            postId: post.id,
+            title: post.title,
+            content: post.content,
+            authorId: post.authorId,
+            authorNickname: post.authorNickname,
+            createdAt: post.createdAt,
+            currentUserId: widget.currentUserId,
+            currentUserNickname: widget.currentUserNickname,
+          ),
+        ),
+      );
+    } catch (e) {
+      _showSnack(l10n.postDetailNavigationError);
+    }
+  }
+
+  Widget _buildPostTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    BoardPost post,
+  ) {
+    return ListTile(
+      leading: const CircleAvatar(
+        radius: 20,
+        backgroundColor: Colors.grey,
+        child: Icon(Icons.person, color: Colors.white, size: 24),
+      ),
+      title: Row(
+        children: <Widget>[
+          Flexible(
+            child: Text(
+              post.authorNickname,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            DateFormat('yyyy-MM-dd HH:mm').format(post.createdAt),
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+        ],
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 8.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              post.title,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              post.content,
+              style: const TextStyle(fontSize: 14, color: Colors.black87),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+      onTap: () => _openPostDetail(context, l10n, post),
+    );
+  }
+
+  Widget _buildLoadMoreFooter(AppLocalizations l10n) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: _isLoadingMore
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : TextButton(
+                key: const Key('board_load_more_button'),
+                onPressed: _loadMore,
+                child: Text(l10n.loadMore),
+              ),
+      ),
+    );
   }
 
   void _showAddPostDialog() {
