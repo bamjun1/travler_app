@@ -312,14 +312,15 @@ class _BoardScreenState extends State<BoardScreen> {
   }
 
   void _showAddPostDialog() {
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
     final TextEditingController titleController = TextEditingController();
     final TextEditingController contentController = TextEditingController();
 
-    showDialog(
+    showDialog<void>(
       context: context,
-      builder: (dialogContext) {
+      builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: Text(AppLocalizations.of(context)!.newPost),
+          title: Text(l10n.newPost),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
