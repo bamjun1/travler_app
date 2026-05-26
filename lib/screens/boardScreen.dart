@@ -324,11 +324,11 @@ class _BoardScreenState extends State<BoardScreen> {
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [
+              children: <Widget>[
                 TextField(
                   controller: titleController,
                   decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.title,
+                    labelText: l10n.title,
                     border: const OutlineInputBorder(),
                   ),
                 ),
@@ -336,7 +336,7 @@ class _BoardScreenState extends State<BoardScreen> {
                 TextField(
                   controller: contentController,
                   decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context)!.content,
+                    labelText: l10n.content,
                     border: const OutlineInputBorder(),
                   ),
                   maxLines: 5,
@@ -344,7 +344,7 @@ class _BoardScreenState extends State<BoardScreen> {
               ],
             ),
           ),
-          actions: [
+          actions: <Widget>[
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
