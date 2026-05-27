@@ -349,34 +349,53 @@ class _BoardScreenState extends State<BoardScreen> {
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-              child: Text(AppLocalizations.of(context)!.cancel),
+              child: Text(l10n.cancel),
             ),
             TextButton(
               onPressed: () async {
-                if (titleController.text.isNotEmpty && contentController.text.isNotEmpty) {
-                  try {
-                    await _firestore.collection('posts').add({
-                      'title': titleController.text,
-                      'content': contentController.text,
-                      'authorId': widget.currentUserId,
-                      'authorNickname': widget.currentUserNickname ?? widget.currentUserId,
-                      'createdAt': Timestamp.now(),
-                    });
-                    Navigator.pop(dialogContext);
-                    _fetchPosts();
-                  } catch (e) {
-                    if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(AppLocalizations.of(context)!.savePostError)),
-                      );
-                    }
+                if (_isSavingPost) {
+                  return;
+                }
+                final String title = titleController.text.trim();
+                final String content = contentController.text.trim();
+                if (title.isEmpty || content.isEmpty) {
+                  _showSnack(l10n.enterTitleAndContent);
+                  return;
+                }
+                setState(() {
+                  _isSavingPost = true;
+                });
+                try {
+                  await _firestore.collection('posts').add(<String, dynamic>{
+                    'title': title,
+                    'content': content,
+                    'authorId': widget.currentUserId,
+                    'authorNickname':
+                        widget.currentUserNickname ?? widget.currentUserId,
+                    'createdAt': Timestamp.now(),
+                  });
+                  if (!mounted) {
+                    return;
                   }
-                } else {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(AppLocalizations.of(context)!.enterTitleAndContent)),
-                    );
+                  Navigator.pop(dialogContext);
+                  setState(() {
+                    _isSavingPost = false;
+                  });
+                  await _loadPosts();
+                } catch (e) {
+                  final AppError error = ErrorMapper.toAppError(e);
+                  AppLogger.app.error(
+                    '게시물을 저장하지 못했습니다: ${error.message}',
+                    e,
+                    error.stackTrace,
+                  );
+                  if (!mounted) {
+                    return;
                   }
+                  setState(() {
+                    _isSavingPost = false;
+                  });
+                  _showSnack(l10n.savePostError);
                 }
               },
               child: Text(AppLocalizations.of(context)!.submit),
