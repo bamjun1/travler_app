@@ -398,25 +398,22 @@ class _BoardScreenState extends State<BoardScreen> {
                   _showSnack(l10n.savePostError);
                 }
               },
-              child: Text(AppLocalizations.of(context)!.submit),
+              child: Text(l10n.submit),
             ),
           ],
         );
       },
-    ).catchError((e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.showDialogError)),
-        );
-      }
+    ).catchError((Object e) {
+      _showSnack(l10n.showDialogError);
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.board),
+        title: Text(l10n.board),
         elevation: 0,
         backgroundColor: Colors.white,
         titleTextStyle: const TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold),
