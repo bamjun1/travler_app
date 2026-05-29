@@ -416,88 +416,43 @@ class _BoardScreenState extends State<BoardScreen> {
         title: Text(l10n.board),
         elevation: 0,
         backgroundColor: Colors.white,
-        titleTextStyle: const TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold),
+        titleTextStyle: const TextStyle(
+          color: Colors.black,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
         iconTheme: const IconThemeData(color: Colors.black),
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _posts.isEmpty
-          ? Center(
-        child: Text(
-          AppLocalizations.of(context)!.noPosts,
-          style: const TextStyle(color: Colors.grey),
+      body: AsyncStateView<List<BoardPost>>(
+        state: _state,
+        isEmpty: (List<BoardPost> posts) => posts.isEmpty,
+        onRetry: _loadPosts,
+        retryLabel: l10n.retryButton,
+        loadingKey: const Key('board_loading_indicator'),
+        errorKey: const Key('board_error_view'),
+        emptyKey: const Key('board_empty_view'),
+        retryButtonKey: const Key('board_retry_button'),
+        emptyBuilder: (BuildContext context) => Center(
+          child: Text(
+            l10n.noPosts,
+            style: const TextStyle(color: Colors.grey),
+          ),
         ),
-      )
-          : ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8.0),
-        itemCount: _posts.length,
-        itemBuilder: (context, index) {
-          final post = _posts[index];
-          return ListTile(
-            leading: const CircleAvatar(
-              radius: 20,
-              backgroundColor: Colors.grey,
-              child: Icon(Icons.person, color: Colors.white, size: 24),
-            ),
-            title: Row(
-              children: [
-                Text(
-                  post['authorNickname'] ?? AppLocalizations.of(context)!.unknown,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  DateFormat('yyyy-MM-dd HH:mm').format(post['createdAt']),
-                  style: const TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ],
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 8.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    post['title'] ?? AppLocalizations.of(context)!.noTitle,
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.black),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    post['content'] ?? AppLocalizations.of(context)!.noContent,
-                    style: const TextStyle(fontSize: 14, color: Colors.black87),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            onTap: () async {
-              try {
-                if (mounted) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => PostDetailScreen(
-                        postId: post['id'],
-                        title: post['title'],
-                        content: post['content'],
-                        authorId: post['authorId'],
-                        authorNickname: post['authorNickname'],
-                        createdAt: post['createdAt'],
-                        currentUserId: widget.currentUserId,
-                        currentUserNickname: widget.currentUserNickname,
-                      ),
-                    ),
-                  );
+        dataBuilder: (BuildContext context, List<BoardPost> posts) {
+          return RefreshIndicator(
+            onRefresh: _loadPosts,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
+              itemCount: posts.length + (_hasMore ? 1 : 0),
+              itemBuilder: (BuildContext context, int index) {
+                if (index >= posts.length) {
+                  return _buildLoadMoreFooter(l10n);
                 }
-              } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(AppLocalizations.of(context)!.postDetailNavigationError)),
-                  );
-                }
-              }
-            },
+                return _buildPostTile(context, l10n, posts[index]);
+              },
+              separatorBuilder: (BuildContext context, int index) =>
+                  const Divider(height: 1, color: Colors.grey),
+            ),
           );
         },
         separatorBuilder: (context, index) => const Divider(height: 1, color: Colors.grey),
