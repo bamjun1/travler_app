@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:app_for_traveler/models/notification_item.dart';
 import 'package:app_for_traveler/screens/postDetailScreen.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트

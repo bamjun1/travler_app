@@ -455,13 +455,12 @@ class _BoardScreenState extends State<BoardScreen> {
             ),
           );
         },
-        separatorBuilder: (context, index) => const Divider(height: 1, color: Colors.grey),
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _showAddPostDialog,
-        child: const Icon(Icons.add),
-        tooltip: AppLocalizations.of(context)!.addPost,
+        tooltip: l10n.addPost,
         backgroundColor: Colors.blue,
+        child: const Icon(Icons.add),
       ),
     );
   }
