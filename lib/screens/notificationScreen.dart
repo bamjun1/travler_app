@@ -1,10 +1,20 @@
 import 'package:app_for_traveler/models/notification_item.dart';
 import 'package:app_for_traveler/screens/postDetailScreen.dart';
+import 'package:app_for_traveler/utils/notification_feed.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트
 
-class NotificationScreen extends StatelessWidget {
+/// 알림 목록 화면.
+///
+/// 재난 알림과 댓글 알림을 하나로 합쳐 중복 제거·최신순 정렬 후 페이지 단위로
+/// 노출한다. 댓글 알림은 게시물 상세로 이동하되, 게시물 ID가 비어 있으면
+/// 이동하지 않고 오류 안내를 보여준다.
+class NotificationScreen extends StatefulWidget {
+  /// 재난/재해 경보 알림 원본 목록.
   final List<Map<String, dynamic>> disasterAlerts;
+
+  /// 댓글 알림 원본 목록.
   final List<Map<String, dynamic>> commentAlerts;
   final String currentUserId;
   final String? currentUserNickname;
