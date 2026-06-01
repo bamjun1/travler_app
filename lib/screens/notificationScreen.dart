@@ -16,8 +16,15 @@ class NotificationScreen extends StatefulWidget {
 
   /// 댓글 알림 원본 목록.
   final List<Map<String, dynamic>> commentAlerts;
+
+  /// 현재 사용자 ID(게시물 상세 화면으로 전달).
   final String currentUserId;
+
+  /// 현재 사용자 닉네임(게시물 상세 화면으로 전달).
   final String? currentUserNickname;
+
+  /// 한 페이지에 노출할 알림 수.
+  final int pageSize;
 
   const NotificationScreen({
     super.key,
@@ -25,6 +32,7 @@ class NotificationScreen extends StatefulWidget {
     required this.commentAlerts,
     required this.currentUserId,
     required this.currentUserNickname,
+    this.pageSize = NotificationFeed.defaultPageSize,
   });
 
   String _formatTimestamp(DateTime? time, BuildContext context) { // context 추가
