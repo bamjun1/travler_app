@@ -84,17 +84,102 @@ class _NotificationScreenState extends State<NotificationScreen> {
       final int next = _visibleCount + pageSize;
       _visibleCount = next > total ? total : next;
     });
+  }
 
-    return all;
+  void _showNavigationError(AppLocalizations l10n) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.postDetailNavigationError)),
+    );
+  }
+
+  /// 댓글 알림에서 게시물 상세로 이동한다.
+  ///
+  /// 게시물 ID가 없거나 이동 중 예외가 발생하면 화면 전환 대신 오류 안내를 보여준다.
+  void _openPostDetail(NotificationItem notif, AppLocalizations l10n) {
+    if (!notif.canOpenPost) {
+      _showNavigationError(l10n);
+      return;
+    }
+    try {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => PostDetailScreen(
+            postId: notif.postId!.trim(),
+            title: notif.postTitle ?? l10n.noTitle,
+            content: notif.postContent ?? l10n.noContent,
+            authorId: notif.postAuthorId ?? l10n.unknown,
+            authorNickname: notif.postAuthorNickname ?? l10n.unknown,
+            createdAt: notif.postCreatedAt ?? DateTime.now(),
+            currentUserId: widget.currentUserId,
+            currentUserNickname: widget.currentUserNickname,
+          ),
+        ),
+      );
+    } catch (e) {
+      _showNavigationError(l10n);
+    }
+  }
+
+  Widget _buildTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    NotificationItem notif,
+  ) {
+    final bool isDisaster = notif.isDisaster;
+    return ListTile(
+      leading: Icon(
+        isDisaster ? Icons.warning : Icons.comment,
+        color: isDisaster ? Colors.red : Colors.blue,
+      ),
+      title: Text(
+        isDisaster
+            ? (notif.message ?? l10n.unknownDisasterMessage)
+            : l10n.commentNotification(notif.nickname ?? l10n.someone),
+      ),
+      subtitle: Text(
+        _formatTimestamp(notif.timestamp, l10n),
+        style: const TextStyle(fontSize: 12, color: Colors.grey),
+      ),
+      onTap: isDisaster ? null : () => _openPostDetail(notif, l10n),
+    );
+  }
+
+  Widget _buildLoadMoreButton(AppLocalizations l10n, int total) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8.0),
+      child: Center(
+        child: TextButton(
+          key: const Key('notification_load_more_button'),
+          onPressed: () => _loadMore(total),
+          child: Text(l10n.loadMore),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final allNotifications = _mergeAndSortNotifications();
-    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스 가져오기
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
+    // 병합 + 중복 제거 + 최신순 정렬(원본 데이터의 중복 수집을 방어한다).
+    final List<NotificationItem> allNotifications = NotificationFeed.merge(
+      disasterAlerts: widget.disasterAlerts,
+      commentAlerts: widget.commentAlerts,
+    );
+    final int pageSize = NotificationFeed.clampPageSize(widget.pageSize);
+    final int visibleCount = allNotifications.length > _visibleCount
+        ? _visibleCount
+        : allNotifications.length;
+    final List<NotificationItem> visibleNotifications =
+        visibleCount <= 0
+            ? const <NotificationItem>[]
+            : allNotifications.sublist(0, visibleCount);
+    final bool hasMore = allNotifications.length > visibleNotifications.length;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.notificationsTitle)), // '알림'
+      appBar: AppBar(title: Text(l10n.notificationsTitle)),
       body: allNotifications.isEmpty
           ? Center(child: Text(l10n.noNotificationsMessage)) // '알림이 없습니다.'
           : ListView.builder(
