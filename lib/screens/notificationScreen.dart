@@ -35,28 +35,54 @@ class NotificationScreen extends StatefulWidget {
     this.pageSize = NotificationFeed.defaultPageSize,
   });
 
-  String _formatTimestamp(DateTime? time, BuildContext context) { // context 추가
-    if (time == null) return '';
-    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스 가져오기
-    final now = DateTime.now();
-    final diff = now.difference(time);
+  @override
+  State<NotificationScreen> createState() => _NotificationScreenState();
+}
 
-    if (diff.inMinutes < 1) return l10n.justNow; // '방금 전'
-    if (diff.inMinutes < 60) return l10n.minutesAgo(diff.inMinutes); // '{diff.inMinutes}분 전'
-    if (diff.inHours < 24) return l10n.hoursAgo(diff.inHours); // '{diff.inHours}시간 전'
-    return DateFormat('yyyy-MM-dd HH:mm').format(time);
+class _NotificationScreenState extends State<NotificationScreen> {
+  /// 현재까지 노출 중인 알림 수(페이지 누적).
+  late int _visibleCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _visibleCount = NotificationFeed.clampPageSize(widget.pageSize);
   }
 
-  List<Map<String, dynamic>> _mergeAndSortNotifications() {
-    final all = [
-      for (final e in disasterAlerts) {'type': 'disaster', ...e},
-      for (final e in commentAlerts) {'type': 'comment', ...e},
-    ];
+  @override
+  void didUpdateWidget(covariant NotificationScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.pageSize != widget.pageSize) {
+      _visibleCount = NotificationFeed.clampPageSize(widget.pageSize);
+    }
+  }
 
-    all.sort((a, b) {
-      final aTime = a['timestamp'] as DateTime?;
-      final bTime = b['timestamp'] as DateTime?;
-      return (bTime ?? DateTime(0)).compareTo(aTime ?? DateTime(0));
+  /// 알림 시각을 상대 시간(방금 전/N분 전/N시간 전/날짜)으로 변환한다.
+  String _formatTimestamp(DateTime? time, AppLocalizations l10n) {
+    if (time == null) {
+      return '';
+    }
+    final DateTime now = DateTime.now();
+    final Duration diff = now.difference(time);
+    // 미래 시각(기기 시계 오차 등)은 방금 전으로 처리한다.
+    if (diff.isNegative || diff.inMinutes < 1) {
+      return l10n.justNow;
+    }
+    if (diff.inMinutes < 60) {
+      return l10n.minutesAgo(diff.inMinutes);
+    }
+    if (diff.inHours < 24) {
+      return l10n.hoursAgo(diff.inHours);
+    }
+    return DateFormat('yyyy-MM-dd HH:mm').format(time.toLocal());
+  }
+
+  /// 다음 페이지를 노출 목록에 추가한다.
+  void _loadMore(int total) {
+    setState(() {
+      final int pageSize = NotificationFeed.clampPageSize(widget.pageSize);
+      final int next = _visibleCount + pageSize;
+      _visibleCount = next > total ? total : next;
     });
 
     return all;
