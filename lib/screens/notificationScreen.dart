@@ -181,50 +181,28 @@ class _NotificationScreenState extends State<NotificationScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.notificationsTitle)),
       body: allNotifications.isEmpty
-          ? Center(child: Text(l10n.noNotificationsMessage)) // '알림이 없습니다.'
+          ? Center(
+              key: const Key('notification_empty_view'),
+              child: Text(
+                l10n.noNotificationsMessage,
+                style: const TextStyle(color: Colors.grey),
+              ),
+            )
           : ListView.builder(
-        itemCount: allNotifications.length,
-        itemBuilder: (context, index) {
-          final notif = allNotifications[index];
-          final isDisaster = notif['type'] == 'disaster';
-          final timestamp = notif['timestamp'] as DateTime?;
-
-          return ListTile(
-            leading: Icon(
-              isDisaster ? Icons.warning : Icons.comment,
-              color: isDisaster ? Colors.red : Colors.blue,
+              key: const Key('notification_list'),
+              itemCount:
+                  visibleNotifications.length + (hasMore ? 1 : 0),
+              itemBuilder: (BuildContext context, int index) {
+                if (index >= visibleNotifications.length) {
+                  return _buildLoadMoreButton(l10n, allNotifications.length);
+                }
+                return _buildTile(
+                  context,
+                  l10n,
+                  visibleNotifications[index],
+                );
+              },
             ),
-            title: Text(
-              isDisaster
-                  ? (notif['message'] ?? l10n.unknownDisasterMessage) // '알 수 없는 재난 메시지'
-                  : l10n.commentNotification(notif['nickname'] ?? l10n.someone), // '{nickname}님이 댓글을 남겼습니다'
-            ),
-            subtitle: Text(
-              _formatTimestamp(timestamp, context), // context 전달
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-            onTap: isDisaster
-                ? null
-                : () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => PostDetailScreen(
-                    postId: notif['postId'],
-                    title: notif['postTitle'],
-                    content: notif['postContent'],
-                    authorId: notif['postAuthorId'],
-                    authorNickname: notif['postAuthorNickname'],
-                    createdAt: notif['postCreatedAt'],
-                    currentUserId: currentUserId,
-                    currentUserNickname: currentUserNickname,
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
     );
   }
 }
