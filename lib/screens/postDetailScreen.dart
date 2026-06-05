@@ -1,10 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:app_for_traveler/core/core.dart';
+import 'package:app_for_traveler/models/board_post.dart';
+import 'package:app_for_traveler/widgets/async_state_view.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_gen/gen_l10n/app_localizations.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter_gen/gen_l10n/app_localizations.dart'; // AppLocalizations 임포트
 
-// 게시물 상세 화면 StatefulWidget
-// 역할: 게시물 내용 및 댓글/대댓글 표시 및 관리
+/// 게시물 상세 화면.
+///
+/// 게시물 본문과 댓글/대댓글을 표시하고 댓글/대댓글을 작성할 수 있다.
+/// 게시물 ID가 비어 있으면 Firestore를 조회하지 않고 오류 상태를 보여준다.
 class PostDetailScreen extends StatefulWidget {
   final String postId; // 게시물 ID
   final String title; // 게시물 제목
