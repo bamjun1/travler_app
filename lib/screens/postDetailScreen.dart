@@ -11,14 +11,41 @@ import 'package:intl/intl.dart';
 /// 게시물 본문과 댓글/대댓글을 표시하고 댓글/대댓글을 작성할 수 있다.
 /// 게시물 ID가 비어 있으면 Firestore를 조회하지 않고 오류 상태를 보여준다.
 class PostDetailScreen extends StatefulWidget {
-  final String postId; // 게시물 ID
-  final String title; // 게시물 제목
-  final String content; // 게시물 내용
-  final String authorId; // 작성자 ID
-  final String authorNickname; // 작성자 닉네임
-  final DateTime createdAt; // 작성 시간
-  final String currentUserId; // 현재 사용자 ID
-  final String? currentUserNickname; // 현재 사용자 닉네임
+  /// 게시물 문서 ID.
+  final String postId;
+
+  /// 게시물 제목.
+  final String title;
+
+  /// 게시물 본문.
+  final String content;
+
+  /// 게시물 작성자 ID.
+  final String authorId;
+
+  /// 게시물 작성자 닉네임.
+  final String authorNickname;
+
+  /// 게시물 작성 시각.
+  final DateTime createdAt;
+
+  /// 현재 사용자 ID.
+  final String currentUserId;
+
+  /// 현재 사용자 닉네임(없으면 ID로 대체).
+  final String? currentUserNickname;
+
+  /// 한 번에 불러오는 댓글 수.
+  final int commentLimit;
+
+  /// 댓글당 한 번에 불러오는 대댓글 수.
+  final int replyLimit;
+
+  /// 기본 댓글 조회 상한.
+  static const int defaultCommentLimit = 20;
+
+  /// 기본 대댓글 조회 상한.
+  static const int defaultReplyLimit = 10;
 
   const PostDetailScreen({
     super.key,
@@ -30,14 +57,14 @@ class PostDetailScreen extends StatefulWidget {
     required this.createdAt,
     required this.currentUserId,
     this.currentUserNickname,
+    this.commentLimit = defaultCommentLimit,
+    this.replyLimit = defaultReplyLimit,
   });
 
   @override
-  _PostDetailScreenState createState() => _PostDetailScreenState();
+  State<PostDetailScreen> createState() => _PostDetailScreenState();
 }
 
-// PostDetailScreen 상태 관리 클래스
-// 역할: 댓글 및 대댓글 데이터 관리 및 UI 상태 제어
 class _PostDetailScreenState extends State<PostDetailScreen> {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final TextEditingController _commentController = TextEditingController();
