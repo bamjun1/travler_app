@@ -66,19 +66,38 @@ class PostDetailScreen extends StatefulWidget {
 }
 
 class _PostDetailScreenState extends State<PostDetailScreen> {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  /// Firestore 인스턴스(필요 시점에 조회해 테스트/초기화 순서에 안전하다).
+  FirebaseFirestore get _firestore => FirebaseFirestore.instance;
   final TextEditingController _commentController = TextEditingController();
-  final Map<String, TextEditingController> _replyControllers = {};
-  List<Map<String, dynamic>> _comments = []; // 댓글 및 대댓글 데이터
-  bool _isLoading = true; // 로딩 상태
+  final Map<String, TextEditingController> _replyControllers =
+      <String, TextEditingController>{};
 
-  // initState: 위젯 초기화, 댓글 데이터 로드
-  // 역할: 초기 댓글 데이터 가져오기
-  // 분류: 로직
+  AsyncState<List<PostComment>> _commentsState =
+      const AsyncLoading<List<PostComment>>();
+  bool _isSubmittingComment = false;
+  final Set<String> _submittingReplies = <String>{};
+
+  /// 게시물 ID가 비어 있으면 상세 조회/댓글 작성이 불가능하다.
+  bool get _hasValidPostId => widget.postId.trim().isNotEmpty;
+
+  /// 댓글 조회 상한(0 이하 방어).
+  int get _commentLimit =>
+      widget.commentLimit > 0 ? widget.commentLimit : PostDetailScreen.defaultCommentLimit;
+
+  /// 대댓글 조회 상한(0 이하 방어).
+  int get _replyLimit =>
+      widget.replyLimit > 0 ? widget.replyLimit : PostDetailScreen.defaultReplyLimit;
+
   @override
   void initState() {
     super.initState();
-    _fetchComments();
+    if (_hasValidPostId) {
+      _fetchComments();
+    } else {
+      _commentsState = const AsyncFailure<List<PostComment>>(
+        ValidationError(message: '게시물 ID가 비어 있습니다.', field: 'postId'),
+      );
+    }
   }
 
   // dispose: 컨트롤러 및 리소스 정리
