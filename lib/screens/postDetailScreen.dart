@@ -100,21 +100,50 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     }
   }
 
-  // dispose: 컨트롤러 및 리소스 정리
-  // 역할: 텍스트 컨트롤러 해제
-  // 분류: 로직
   @override
   void dispose() {
     _commentController.dispose();
-    _replyControllers.values.forEach((controller) => controller.dispose());
+    for (final TextEditingController controller in _replyControllers.values) {
+      controller.dispose();
+    }
     _replyControllers.clear();
     super.dispose();
   }
 
-  // _fetchComments: Firestore에서 댓글 및 대댓글 데이터 가져오기
-  // 역할: 게시물의 댓글과 대댓글 로드 및 상태 업데이트
-  // 분류: 로직
+  void _showSnack(String message) {
+    if (!mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// 사라진 댓글의 대댓글 입력 컨트롤러를 정리한다(메모리 누수 방지).
+  void _pruneReplyControllers(Set<String> aliveCommentIds) {
+    final List<String> staleIds = _replyControllers.keys
+        .where((String id) => !aliveCommentIds.contains(id))
+        .toList();
+    for (final String id in staleIds) {
+      _replyControllers.remove(id)?.dispose();
+    }
+  }
+
+  /// 댓글/대댓글 목록을 불러온다.
   Future<void> _fetchComments() async {
+    if (!mounted) {
+      return;
+    }
+    if (!_hasValidPostId) {
+      setState(() {
+        _commentsState = const AsyncFailure<List<PostComment>>(
+          ValidationError(message: '게시물 ID가 비어 있습니다.', field: 'postId'),
+        );
+      });
+      return;
+    }
+
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
     setState(() {
       _isLoading = true;
     });
