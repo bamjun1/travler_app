@@ -145,53 +145,45 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     final AppLocalizations l10n = AppLocalizations.of(context)!;
     setState(() {
-      _isLoading = true;
+      _commentsState = const AsyncLoading<List<PostComment>>();
     });
 
     try {
-      QuerySnapshot commentSnapshot = await _firestore
-          .collection('comments')
-          .where('postId', isEqualTo: widget.postId)
-          .orderBy('createdAt', descending: true)
-          .limit(20)
-          .get();
+      final QuerySnapshot<Map<String, dynamic>> commentSnapshot =
+          await _firestore
+              .collection('comments')
+              .where('postId', isEqualTo: widget.postId.trim())
+              .orderBy('createdAt', descending: true)
+              .limit(_commentLimit)
+              .get();
 
-      List<Map<String, dynamic>> comments = [];
-      for (var doc in commentSnapshot.docs) {
-        final data = doc.data() as Map<String, dynamic>;
-        final l10n = AppLocalizations.of(context)!; // 컨텍스트를 사용하여 l10n 인스턴스 가져오기
-
-        QuerySnapshot replySnapshot = await _firestore
-            .collection('replies')
-            .where('commentId', isEqualTo: doc.id)
-            .orderBy('createdAt', descending: true)
-            .limit(10)
-            .get();
-
-        List<Map<String, dynamic>> replies = replySnapshot.docs.map((replyDoc) {
-          final replyData = replyDoc.data() as Map<String, dynamic>;
-          return {
-            'id': replyDoc.id,
-            'content': replyData['content'] as String? ?? l10n.noContent, // 다국어 적용
-            'authorId': replyData['authorId'] as String? ?? l10n.unknown, // 다국어 적용
-            'authorNickname': replyData['authorNickname'] as String? ?? l10n.unknown, // 다국어 적용
-            'createdAt': (replyData['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          };
-        }).toList();
-
-        comments.add({
-          'id': doc.id,
-          'content': data['content'] as String? ?? l10n.noContent, // 다국어 적용
-          'authorId': data['authorId'] as String? ?? l10n.unknown, // 다국어 적용
-          'authorNickname': data['authorNickname'] as String? ?? l10n.unknown, // 다국어 적용
-          'createdAt': (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-          'replies': replies,
-        });
+      final List<PostComment> comments = <PostComment>[];
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+          in commentSnapshot.docs) {
+        final List<PostReply> replies = await _fetchReplies(doc.id, l10n);
+        final PostComment? comment = PostComment.tryParse(
+          id: doc.id,
+          data: doc.data(),
+          fallbackContent: l10n.noContent,
+          fallbackAuthor: l10n.unknown,
+          createdAtFallback: DateTime.now(),
+          replies: replies,
+        );
+        if (comment != null) {
+          comments.add(comment);
+        }
       }
 
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _comments = comments;
-        _isLoading = false;
+        _pruneReplyControllers(
+          comments.map((PostComment comment) => comment.id).toSet(),
+        );
+        _commentsState = AsyncData<List<PostComment>>(
+          List<PostComment>.unmodifiable(comments),
+        );
       });
     } catch (e) {
       if (mounted) {
