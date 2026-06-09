@@ -234,38 +234,99 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           replies.add(reply);
         }
       }
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.enterCommentContentPrompt)), // 다국어 적용
-        );
-      }
+      return replies;
+    } catch (e) {
+      AppLogger.app.error('대댓글을 불러오지 못했습니다: $e', e);
+      return const <PostReply>[];
     }
   }
 
-  // _addReply: Firestore에 대댓글 추가
-  // 역할: 대댓글 입력 처리 및 저장
-  // 분류: 로직
+  /// 새 댓글을 저장한다.
+  ///
+  /// 공백만 입력된 경우/이미 저장 중인 경우/게시물 ID가 없는 경우는 저장하지 않는다.
+  Future<void> _addComment() async {
+    if (_isSubmittingComment) {
+      return;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
+    final String content = _commentController.text.trim();
+    if (!_hasValidPostId) {
+      _showSnack(l10n.commentsLoadError(l10n.unknown));
+      return;
+    }
+    if (content.isEmpty) {
+      _showSnack(l10n.enterCommentContentPrompt);
+      return;
+    }
+
+    setState(() {
+      _isSubmittingComment = true;
+    });
+    try {
+      await _firestore.collection('comments').add(<String, dynamic>{
+        'postId': widget.postId.trim(),
+        'content': content,
+        'authorId': widget.currentUserId,
+        'authorNickname': widget.currentUserNickname ?? widget.currentUserId,
+        'createdAt': Timestamp.now(),
+      });
+      _commentController.clear();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmittingComment = false;
+      });
+      await _fetchComments();
+    } catch (e) {
+      final AppError error = ErrorMapper.toAppError(e);
+      AppLogger.app.error(
+        '댓글을 저장하지 못했습니다: ${error.message}',
+        e,
+        error.stackTrace,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _isSubmittingComment = false;
+      });
+      _showSnack(l10n.commentSaveError(error.message));
+    }
+  }
+
+  /// 특정 댓글의 대댓글을 저장한다.
   Future<void> _addReply(String commentId) async {
-    final l10n = AppLocalizations.of(context)!; // 컨텍스트를 사용하여 l10n 인스턴스 가져오기
-    final replyController = _replyControllers[commentId];
-    if (replyController != null && replyController.text.isNotEmpty) {
-      try {
-        await _firestore.collection('replies').add({
-          'commentId': commentId,
-          'content': replyController.text,
-          'authorId': widget.currentUserId,
-          'authorNickname': widget.currentUserNickname ?? widget.currentUserId,
-          'createdAt': Timestamp.now(),
-        });
-        replyController.clear();
-        _fetchComments();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.replySaveError(e.toString()))), // 다국어 적용
-          );
-        }
+    if (_submittingReplies.contains(commentId)) {
+      return;
+    }
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
+    final TextEditingController? replyController =
+        _replyControllers[commentId];
+    final String content = replyController?.text.trim() ?? '';
+    if (commentId.trim().isEmpty) {
+      _showSnack(l10n.commentsLoadError(l10n.unknown));
+      return;
+    }
+    if (replyController == null || content.isEmpty) {
+      _showSnack(l10n.enterReplyContentPrompt);
+      return;
+    }
+
+    setState(() {
+      _submittingReplies.add(commentId);
+    });
+    try {
+      await _firestore.collection('replies').add(<String, dynamic>{
+        'commentId': commentId,
+        'content': content,
+        'authorId': widget.currentUserId,
+        'authorNickname': widget.currentUserNickname ?? widget.currentUserId,
+        'createdAt': Timestamp.now(),
+      });
+      replyController.clear();
+      if (!mounted) {
+        return;
       }
     } else {
       if (mounted) {
