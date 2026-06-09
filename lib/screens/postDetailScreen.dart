@@ -186,38 +186,52 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         );
       });
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.commentsLoadError(e.toString()))), // 다국어 적용
-        );
+      final AppError error = ErrorMapper.toAppError(e);
+      AppLogger.app.error(
+        '댓글을 불러오지 못했습니다: ${error.message}',
+        e,
+        error.stackTrace,
+      );
+      if (!mounted) {
+        return;
       }
       setState(() {
-        _isLoading = false;
+        _commentsState = AsyncFailure<List<PostComment>>(error);
       });
+      _showSnack(l10n.commentsLoadError(error.message));
     }
   }
 
-  // _addComment: Firestore에 새 댓글 추가
-  // 역할: 댓글 입력 처리 및 저장
-  // 분류: 로직
-  Future<void> _addComment() async {
-    final l10n = AppLocalizations.of(context)!; // 컨텍스트를 사용하여 l10n 인스턴스 가져오기
-    if (_commentController.text.isNotEmpty) {
-      try {
-        await _firestore.collection('comments').add({
-          'postId': widget.postId,
-          'content': _commentController.text,
-          'authorId': widget.currentUserId,
-          'authorNickname': widget.currentUserNickname ?? widget.currentUserId,
-          'createdAt': Timestamp.now(),
-        });
-        _commentController.clear();
-        _fetchComments();
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.commentSaveError(e.toString()))), // 다국어 적용
-          );
+  /// 특정 댓글의 대댓글을 불러온다.
+  ///
+  /// 대댓글 조회 실패는 해당 댓글의 대댓글만 비워 두고 화면 전체는 유지한다.
+  Future<List<PostReply>> _fetchReplies(
+    String commentId,
+    AppLocalizations l10n,
+  ) async {
+    if (commentId.trim().isEmpty) {
+      return const <PostReply>[];
+    }
+    try {
+      final QuerySnapshot<Map<String, dynamic>> replySnapshot =
+          await _firestore
+              .collection('replies')
+              .where('commentId', isEqualTo: commentId)
+              .orderBy('createdAt', descending: true)
+              .limit(_replyLimit)
+              .get();
+
+      final List<PostReply> replies = <PostReply>[];
+      for (final QueryDocumentSnapshot<Map<String, dynamic>> replyDoc
+          in replySnapshot.docs) {
+        final PostReply? reply = PostReply.tryParse(
+          id: replyDoc.id,
+          data: replyDoc.data(),
+          fallbackContent: l10n.noContent,
+          fallbackAuthor: l10n.unknown,
+        );
+        if (reply != null) {
+          replies.add(reply);
         }
       }
     } else {
