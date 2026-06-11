@@ -328,18 +328,270 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       if (!mounted) {
         return;
       }
-    } else {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.enterReplyContentPrompt)), // 다국어 적용
-        );
+      setState(() {
+        _submittingReplies.remove(commentId);
+      });
+      await _fetchComments();
+    } catch (e) {
+      final AppError error = ErrorMapper.toAppError(e);
+      AppLogger.app.error(
+        '대댓글을 저장하지 못했습니다: ${error.message}',
+        e,
+        error.stackTrace,
+      );
+      if (!mounted) {
+        return;
       }
+      setState(() {
+        _submittingReplies.remove(commentId);
+      });
+      _showSnack(l10n.replySaveError(error.message));
     }
   }
 
-  // build: 게시물 상세 및 댓글 UI 렌더링
-  // 역할: 게시물 정보, 댓글 목록, 입력 필드 표시
-  // 분류: 디자인
+  /// 댓글 영역 오류 문구를 만든다.
+  String _commentsErrorMessage(AppLocalizations l10n, AppError error) {
+    if (error is ValidationError && error.field == 'postId') {
+      return l10n.commentsLoadError(l10n.unknown);
+    }
+    return l10n.commentsLoadError(error.message);
+  }
+
+  Widget _buildReplyTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    PostReply reply,
+  ) {
+    return Padding(
+      key: Key('reply_${reply.id}'),
+      padding: const EdgeInsets.only(bottom: 8.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          const CircleAvatar(
+            radius: 12,
+            backgroundColor: Colors.grey,
+            child: Icon(Icons.person, color: Colors.white, size: 16),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        reply.authorNickname,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      DateFormat('yyyy-MM-dd HH:mm').format(reply.createdAt),
+                      style: const TextStyle(fontSize: 10, color: Colors.grey),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  reply.content,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentTile(
+    BuildContext context,
+    AppLocalizations l10n,
+    PostComment comment,
+  ) {
+    final TextEditingController replyController = _replyControllers
+        .putIfAbsent(comment.id, () => TextEditingController());
+    final bool isSubmittingReply = _submittingReplies.contains(comment.id);
+
+    return Padding(
+      key: Key('comment_${comment.id}'),
+      padding: const EdgeInsets.only(bottom: 16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              const CircleAvatar(
+                radius: 16,
+                backgroundColor: Colors.grey,
+                child: Icon(Icons.person, color: Colors.white, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Flexible(
+                          child: Text(
+                            comment.authorNickname,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          DateFormat('yyyy-MM-dd HH:mm')
+                              .format(comment.createdAt),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      comment.content,
+                      style: const TextStyle(fontSize: 14),
+                    ),
+                    const SizedBox(height: 8),
+                    // 대댓글 입력 필드
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: TextField(
+                            controller: replyController,
+                            enabled: !isSubmittingReply,
+                            decoration: InputDecoration(
+                              hintText: l10n.replyHint,
+                              hintStyle: const TextStyle(color: Colors.grey),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(20),
+                                borderSide:
+                                    const BorderSide(color: Colors.grey),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          key: Key('reply_submit_${comment.id}'),
+                          onPressed: isSubmittingReply
+                              ? null
+                              : () => _addReply(comment.id),
+                          child: Text(
+                            l10n.writeButton,
+                            style: const TextStyle(color: Colors.blue),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // 대댓글 목록
+          Padding(
+            padding: const EdgeInsets.only(left: 44.0),
+            child: comment.hasReplies
+                ? ListView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: comment.replies.length,
+                    itemBuilder: (BuildContext context, int replyIndex) =>
+                        _buildReplyTile(
+                      context,
+                      l10n,
+                      comment.replies[replyIndex],
+                    ),
+                  )
+                : Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8.0),
+                    child: Text(
+                      l10n.noRepliesMessage,
+                      style: const TextStyle(color: Colors.grey),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCommentInputBar(AppLocalizations l10n) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.2),
+            blurRadius: 5,
+            offset: const Offset(0, -1),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Row(
+          children: <Widget>[
+            const CircleAvatar(
+              radius: 16,
+              backgroundColor: Colors.grey,
+              child: Icon(Icons.person, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: TextField(
+                key: const Key('post_detail_comment_field'),
+                controller: _commentController,
+                enabled: !_isSubmittingComment && _hasValidPostId,
+                decoration: InputDecoration(
+                  hintText: l10n.commentHint,
+                  hintStyle: const TextStyle(color: Colors.grey),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(20),
+                    borderSide: const BorderSide(color: Colors.grey),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            TextButton(
+              key: const Key('post_detail_comment_submit'),
+              onPressed:
+                  _isSubmittingComment || !_hasValidPostId ? null : _addComment,
+              child: Text(
+                l10n.writeButton,
+                style: const TextStyle(color: Colors.blue),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스 가져오기
