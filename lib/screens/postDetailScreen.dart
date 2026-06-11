@@ -594,14 +594,26 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!; // AppLocalizations 인스턴스 가져오기
+    final AppLocalizations l10n = AppLocalizations.of(context)!;
+    final String title =
+        widget.title.trim().isEmpty ? l10n.noTitle : widget.title.trim();
+    final String content =
+        widget.content.trim().isEmpty ? l10n.noContent : widget.content.trim();
+    final String authorNickname = widget.authorNickname.trim().isEmpty
+        ? l10n.unknown
+        : widget.authorNickname.trim();
 
     return Scaffold(
+      key: const Key('post_detail_screen'),
       appBar: AppBar(
-        title: Text(l10n.postDetailTitle), // 다국어 적용
+        title: Text(l10n.postDetailTitle),
         elevation: 0,
         backgroundColor: Colors.white,
-        titleTextStyle: const TextStyle(color: Colors.black, fontSize: 20, fontWeight: FontWeight.bold),
+        titleTextStyle: const TextStyle(
+          color: Colors.black,
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
         iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: Column(
