@@ -617,18 +617,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: Column(
-        children: [
-          // 게시물 및 댓글 목록 영역
+        children: <Widget>[
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : SingleChildScrollView(
+            child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 게시물 제목
+                  children: <Widget>[
                     Text(
                       widget.title,
                       style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
