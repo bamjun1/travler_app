@@ -626,13 +626,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      widget.title,
-                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                      title,
+                      key: const Key('post_detail_title'),
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    // 작성자 정보
                     Row(
-                      children: [
+                      children: <Widget>[
                         const CircleAvatar(
                           radius: 16,
                           backgroundColor: Colors.grey,
