@@ -642,25 +642,35 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                           child: Icon(Icons.person, color: Colors.white, size: 20),
                         ),
                         const SizedBox(width: 8),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.authorNickname,
-                              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                            ),
-                            Text(
-                              DateFormat('yyyy-MM-dd HH:mm').format(widget.createdAt),
-                              style: const TextStyle(fontSize: 14, color: Colors.grey),
-                            ),
-                          ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                authorNickname,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                DateFormat('yyyy-MM-dd HH:mm')
+                                    .format(widget.createdAt),
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 16),
-                    // 게시물 내용
                     Text(
-                      widget.content,
+                      content,
+                      key: const Key('post_detail_content'),
                       style: const TextStyle(fontSize: 16, height: 1.5),
                     ),
                     const SizedBox(height: 24),
