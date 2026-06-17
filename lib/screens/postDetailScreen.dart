@@ -675,162 +675,32 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     ),
                     const SizedBox(height: 24),
                     const Divider(),
-                    // 댓글 섹션 제목
                     Text(
-                      l10n.commentsSectionTitle, // 다국어 적용
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      l10n.commentsSectionTitle,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
-                    // 댓글 목록
-                    _comments.isEmpty
-                        ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16.0),
-                      child: Center(child: Text(l10n.noCommentsMessage, style: const TextStyle(color: Colors.grey))), // 다국어 적용
-                    )
-                        : ListView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: _comments.length,
-                      itemBuilder: (context, index) {
-                        final comment = _comments[index];
-                        final commentId = comment['id'] as String;
-                        if (!_replyControllers.containsKey(commentId)) {
-                          _replyControllers[commentId] = TextEditingController();
-                        }
-                        final replies = comment['replies'] as List<dynamic>;
-                        return Padding(
-                          padding: const EdgeInsets.only(bottom: 16.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // 댓글 정보
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const CircleAvatar(
-                                    radius: 16,
-                                    backgroundColor: Colors.grey,
-                                    child: Icon(Icons.person, color: Colors.white, size: 20),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Text(
-                                              comment['authorNickname'] ?? l10n.unknown, // 다국어 적용
-                                              style: const TextStyle(
-                                                fontSize: 14,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              DateFormat('yyyy-MM-dd HH:mm').format(comment['createdAt'] as DateTime),
-                                              style: const TextStyle(fontSize: 12, color: Colors.grey),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          comment['content'] ?? l10n.noContent, // 다국어 적용
-                                          style: const TextStyle(fontSize: 14),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        // 대댓글 입력 필드
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: TextField(
-                                                controller: _replyControllers[commentId],
-                                                decoration: InputDecoration(
-                                                  hintText: l10n.replyHint, // 다국어 적용
-                                                  hintStyle: const TextStyle(color: Colors.grey),
-                                                  border: OutlineInputBorder(
-                                                    borderRadius: BorderRadius.circular(20),
-                                                    borderSide: const BorderSide(color: Colors.grey),
-                                                  ),
-                                                  contentPadding: const EdgeInsets.symmetric(
-                                                    horizontal: 12,
-                                                    vertical: 8,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            TextButton(
-                                              onPressed: () => _addReply(commentId),
-                                              child: Text(l10n.writeButton, style: const TextStyle(color: Colors.blue)), // 다국어 적용
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              // 대댓글 목록
-                              Padding(
-                                padding: const EdgeInsets.only(left: 44.0),
-                                child: replies.isEmpty
-                                    ? Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 8.0),
-                                  child: Text(l10n.noRepliesMessage, style: const TextStyle(color: Colors.grey)), // 다국어 적용
-                                )
-                                    : ListView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  itemCount: replies.length,
-                                  itemBuilder: (context, replyIndex) {
-                                    final reply = replies[replyIndex];
-                                    return Padding(
-                                      padding: const EdgeInsets.only(bottom: 8.0),
-                                      child: Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          const CircleAvatar(
-                                            radius: 12,
-                                            backgroundColor: Colors.grey,
-                                            child: Icon(Icons.person, color: Colors.white, size: 16),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
-                                              children: [
-                                                Row(
-                                                  children: [
-                                                    Text(
-                                                      reply['authorNickname'] ?? l10n.unknown, // 다국어 적용
-                                                      style: const TextStyle(
-                                                        fontSize: 12,
-                                                        fontWeight: FontWeight.bold,
-                                                      ),
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(
-                                                      DateFormat('yyyy-MM-dd HH:mm').format(reply['createdAt'] as DateTime),
-                                                      style: const TextStyle(fontSize: 10, color: Colors.grey),
-                                                    ),
-                                                  ],
-                                                ),
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  reply['content'] ?? l10n.noContent, // 다국어 적용
-                                                  style: const TextStyle(fontSize: 12),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                              ),
-                            ],
+                    AsyncStateView<List<PostComment>>(
+                      state: _commentsState,
+                      isEmpty: (List<PostComment> comments) =>
+                          comments.isEmpty,
+                      onRetry: _hasValidPostId ? _fetchComments : null,
+                      retryLabel: l10n.retryButton,
+                      errorMessageBuilder: (AppError error) =>
+                          _commentsErrorMessage(l10n, error),
+                      loadingKey: const Key('post_detail_comments_loading'),
+                      errorKey: const Key('post_detail_comments_error'),
+                      emptyKey: const Key('post_detail_comments_empty'),
+                      retryButtonKey: const Key('post_detail_comments_retry'),
+                      emptyBuilder: (BuildContext context) => Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 16.0),
+                        child: Center(
+                          child: Text(
+                            l10n.noCommentsMessage,
+                            style: const TextStyle(color: Colors.grey),
                           ),
                         );
                       },
