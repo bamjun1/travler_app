@@ -702,56 +702,26 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                             l10n.noCommentsMessage,
                             style: const TextStyle(color: Colors.grey),
                           ),
-                        );
-                      },
+                        ),
+                      ),
+                      dataBuilder: (
+                        BuildContext context,
+                        List<PostComment> comments,
+                      ) =>
+                          ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: comments.length,
+                        itemBuilder: (BuildContext context, int index) =>
+                            _buildCommentTile(
+                          context,
+                          l10n,
+                          comments[index],
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ),
-          ),
-          // 댓글 입력 필드
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.2),
-                  blurRadius: 5,
-                  offset: const Offset(0, -1),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              child: Row(
-                children: [
-                  const CircleAvatar(
-                    radius: 16,
-                    backgroundColor: Colors.grey,
-                    child: Icon(Icons.person, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _commentController,
-                      decoration: InputDecoration(
-                        hintText: l10n.commentHint, // 다국어 적용
-                        hintStyle: const TextStyle(color: Colors.grey),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(20),
-                          borderSide: const BorderSide(color: Colors.grey),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: _addComment,
-                    child: Text(l10n.writeButton, style: const TextStyle(color: Colors.blue)), // 다국어 적용
-                  ),
-                ],
               ),
             ),
           ),
