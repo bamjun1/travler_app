@@ -725,6 +725,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               ),
             ),
           ),
+          _buildCommentInputBar(l10n),
         ],
       ),
     );
