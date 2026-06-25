@@ -48,6 +48,45 @@ class Place {
   })  : reviews = List<Review>.unmodifiable(reviews),
         reports = List<String>.unmodifiable(reports);
 
+  /// 좌표가 유한값이고 위도/경도 허용 범위 안인지 검사한다.
+  static bool isValidCoordinate(double? latitude, double? longitude) {
+    if (latitude == null || longitude == null) return false;
+    if (!latitude.isFinite || !longitude.isFinite) return false;
+    return latitude >= minLatitude &&
+        latitude <= maxLatitude &&
+        longitude >= minLongitude &&
+        longitude <= maxLongitude;
+  }
+
+  /// [location]이 지도에 표시 가능한 유효 좌표인지 검사한다.
+  static bool isValidLocation(LatLng? location) {
+    return location != null &&
+        isValidCoordinate(location.latitude, location.longitude);
+  }
+
+  /// 지도 마커로 표시할 수 있는 유효 좌표를 보유하는지 여부.
+  bool get hasValidLocation => isValidLocation(location);
+
+  /// 리뷰 평균 별점(`0~5`).
+  ///
+  /// 리뷰가 없거나 유효한 별점이 없으면 `0.0`을 반환하고, 평균은 항상
+  /// `[0, 5]` 범위로 보정한다.
+  double get averageRating {
+    double sum = 0.0;
+    int count = 0;
+    for (final Review review in reviews) {
+      if (review.rating.isFinite) {
+        sum += review.rating;
+        count++;
+      }
+    }
+    if (count == 0) return 0.0;
+    final double average = sum / count;
+    if (!average.isFinite) return 0.0;
+    final double clamped = average.clamp(0.0, 5.0).toDouble();
+    return clamped == 0.0 ? 0.0 : clamped;
+  }
+
   /// JSON/맵 데이터로부터 [Place]를 생성한다.
   ///
   /// - 필수 필드(`id`, `name`, `category`, `subcategory`): 누락/공백/타입 불일치 시

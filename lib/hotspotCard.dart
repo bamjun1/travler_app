@@ -45,8 +45,16 @@ class HotspotCard extends StatelessWidget {
     if (rating == null || rating.isNaN) {
       return minRating;
     }
-    return rating.clamp(minRating, maxRating).toDouble();
+    if (rating == double.infinity) return maxRating;
+    if (rating == double.negativeInfinity) return minRating;
+    if (rating <= minRating) return minRating;
+    if (rating >= maxRating) return maxRating;
+    return rating;
   }
+
+  /// 보정된 별점을 소수 첫째 자리 문자열로 변환한다(예: `4.5`).
+  static String formatRating(double? rating) =>
+      normalizeRating(rating).toStringAsFixed(1);
 
   /// 공백만 있는 문자열이나 `null`을 대체 문구로 치환한다.
   static String resolveText(String? value, String fallback) {
@@ -134,7 +142,7 @@ class HotspotCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    rating.toStringAsFixed(1),
+                    formatRating(rating),
                     style: const TextStyle(
                       fontSize: 12,
                       color: Colors.black87,
