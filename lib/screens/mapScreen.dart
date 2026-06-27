@@ -4,7 +4,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:app_for_traveler/models/place.dart'; // Place 모델 클래스 임포트
 import 'package:app_for_traveler/core/core.dart'; // 오류/결과/로깅 코어 타입
 import 'package:app_for_traveler/services/kakao_api_service.dart'; // Kakao API 서비스 임포트
-import 'package:geolocator/geolocator.dart'; // 위치 정보 임포트
+import 'package:app_for_traveler/services/location_service.dart'; // 위치 권한/좌표 조회 서비스
 import 'package:cloud_firestore/cloud_firestore.dart'; // Firestore 임포트
 import 'package:flutter_rating_bar/flutter_rating_bar.dart'; // 별점 표시 위젯 임포트
 import 'package:shared_preferences/shared_preferences.dart'; // 로컬 저장소 임포트
@@ -17,10 +17,14 @@ class MapScreen extends StatefulWidget {
   final String currentUserId; // 현재 사용자 ID
   final String? selectedPlaceId; // 선택된 장소 ID
 
+  /// 위치 조회 서비스(미지정 시 Geolocator 기반 기본 구현 사용).
+  final LocationService? locationService;
+
   const MapScreen({
     super.key,
     required this.currentUserId,
     this.selectedPlaceId,
+    this.locationService,
   });
 
   @override
@@ -58,6 +62,9 @@ class _MapScreenState extends State<MapScreen> {
   bool _isMapVisible = false; // 지도 표시 상태
 
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  late final LocationService _locationService =
+      widget.locationService ?? LocationService();
 
   // 다국어 적용: 카테고리 필터링에 사용할 언어 독립적인 키 (내부 로직용)
   final Map<String, bool> _categoryEnabled = {
