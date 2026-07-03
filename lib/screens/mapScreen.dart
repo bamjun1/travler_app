@@ -91,7 +91,81 @@ class _MapScreenState extends State<MapScreen> {
   BitmapDescriptor? chargingStationIcon;
   BitmapDescriptor? publicWifiIcon;
 
-  static const LatLng initialPosition = LatLng(37.5665, 126.9780); // 서울 시청 위치
+  static const LatLng initialPosition =
+      LocationService.defaultFallbackPosition; // 서울 시청 위치
+
+  /// 지도 컨트롤러가 준비될 때까지 기다리는 최대 시간.
+  static const Duration mapReadyTimeout = Duration(seconds: 10);
+
+  /// 지도에 표시 가능한 유효 좌표를 가진 장소만 골라낸다.
+  static List<Place> displayablePlaces(Iterable<Place> places) {
+    return places
+        .where((Place place) => place.hasValidLocation)
+        .toList(growable: false);
+  }
+
+  /// ID로 장소를 찾는다. ID가 비어 있거나 없으면 `null`을 반환한다.
+  static Place? findPlaceById(Iterable<Place> places, String placeId) {
+    final String normalizedId = placeId.trim();
+    if (normalizedId.isEmpty) return null;
+    for (final Place place in places) {
+      if (place.id == normalizedId) return place;
+    }
+    return null;
+  }
+
+  Iterable<Place> get _allPlaces => <Place>[
+        ..._hospitals,
+        ..._pharmacies,
+        ..._policeStations,
+        ..._atms,
+        ..._banks,
+        ..._currencyExchanges,
+        ..._publicToilets,
+        ..._lockers,
+        ..._restrooms,
+        ..._chargingStations,
+        ..._publicWifis,
+      ];
+
+  /// 위젯이 살아 있을 때만 [setState]를 호출한다(비동기 콜백 보호).
+  void _safeSetState(VoidCallback updater) {
+    if (!mounted) return;
+    setState(updater);
+  }
+
+  /// 위젯이 살아 있을 때만 스낵바를 표시한다.
+  void _showSnackBar(String message) {
+    if (!mounted || message.trim().isEmpty) return;
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  /// 문서의 목록 필드를 안전하게 문자열 목록으로 읽는다(중복/공백 제거).
+  List<String> _readListField(DocumentSnapshot doc, String field) {
+    final Object? data = doc.data();
+    if (data is Map) {
+      return _readStringList(data[field]);
+    }
+    return <String>[];
+  }
+
+  List<String> _readStringList(Object? raw) {
+    if (raw is! List) return <String>[];
+    return raw
+        .whereType<String>()
+        .map((String item) => item.trim())
+        .where((String item) => item.isNotEmpty)
+        .toSet()
+        .toList();
+  }
+
+  @override
+  void dispose() {
+    mapController?.dispose();
+    mapController = null;
+    super.dispose();
+  }
 
   // initState: 위젯 초기화, 데이터 초기화 시작
   // initState: 위젯 초기화, 데이터 초기화 시작
@@ -121,11 +195,15 @@ class _MapScreenState extends State<MapScreen> {
   // 역할: 초기 데이터 설정 및 로드
   // 분류: 로직
   Future<void> _initializeData() async {
-    await _setupMarkerIcons();
-    if (mounted) {
-      setState(() {});
+    try {
+      await _setupMarkerIcons();
+    } catch (error) {
+      AppLogger.forTag('MapScreen').warning('마커 아이콘 초기화 실패', error);
     }
+    if (!mounted) return;
+    setState(() {});
     await _checkLocationPermission();
+    if (!mounted) return;
     await _fetchCurrentUserNickname();
     await _fetchData();
   }
