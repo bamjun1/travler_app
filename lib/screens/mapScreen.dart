@@ -205,6 +205,7 @@ class _MapScreenState extends State<MapScreen> {
     await _checkLocationPermission();
     if (!mounted) return;
     await _fetchCurrentUserNickname();
+    if (!mounted) return;
     await _fetchData();
   }
 
@@ -212,38 +213,39 @@ class _MapScreenState extends State<MapScreen> {
   // 역할: 사용자 위치 권한 처리 및 위치 설정
   // 분류: 로직
   Future<void> _checkLocationPermission() async {
-    bool serviceEnabled;
-    LocationPermission permission;
+    // 위치 서비스/권한/좌표 오류는 LocationService가 모두 대체 좌표로 흡수한다.
+    final LocationResolution resolution =
+        await _locationService.resolveCurrentLocation();
+    if (!mounted) return;
 
-    serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      _currentPosition = initialPosition;
-      return;
-    }
+    setState(() {
+      _currentPosition = resolution.position;
+      _locationPermissionGranted = resolution.permissionGranted;
+    });
 
-    permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied) {
-        _currentPosition = initialPosition;
-        return;
-      }
-    }
-
-    if (permission == LocationPermission.deniedForever) {
-      _currentPosition = initialPosition;
-      return;
-    }
-
-    try {
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-      );
-      if (mounted) {
-        setState(() {
-          _currentPosition = LatLng(position.latitude, position.longitude);
-          _locationPermissionGranted = true;
-        });
+    if (resolution.status == LocationResolutionStatus.granted) return;
+    // 초기화 중에는 아직 Scaffold가 빌드되지 않았을 수 있어 다음 프레임에 안내한다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final AppLocalizations? l10n = AppLocalizations.of(context);
+      if (l10n == null) return;
+      switch (resolution.status) {
+        case LocationResolutionStatus.granted:
+          break;
+        case LocationResolutionStatus.serviceDisabled:
+          _showSnackBar(l10n.locationServiceDisabled);
+          break;
+        case LocationResolutionStatus.permissionDenied:
+          _showSnackBar(l10n.locationPermissionDenied);
+          break;
+        case LocationResolutionStatus.permissionDeniedForever:
+          _showSnackBar(l10n.locationPermissionDeniedForever);
+          break;
+        case LocationResolutionStatus.unavailable:
+          _showSnackBar(
+            l10n.locationFetchError(resolution.errorMessage ?? 'unknown'),
+          );
+          break;
       }
     } catch (e) {
       _currentPosition = initialPosition;
