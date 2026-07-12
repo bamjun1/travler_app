@@ -247,35 +247,25 @@ class _MapScreenState extends State<MapScreen> {
           );
           break;
       }
-    } catch (e) {
-      _currentPosition = initialPosition;
-    }
+    });
   }
 
   // _fetchCurrentUserNickname: Firestore에서 사용자 닉네임 가져오기
   // 역할: 사용자 닉네임 조회 및 상태 업데이트
   // 분류: 로직
   Future<void> _fetchCurrentUserNickname() async {
+    String nickname = widget.currentUserId;
     try {
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
-      if (userDoc.exists) {
-        if (mounted) {
-          setState(() {
-            _currentUserNickname = (userDoc.data() as Map<String, dynamic>)['nickname'] as String? ?? widget.currentUserId;
-          });
+      final DocumentSnapshot userDoc = await _firestore
+          .collection('users')
+          .doc(widget.currentUserId)
+          .get();
+      final Object? data = userDoc.data();
+      if (userDoc.exists && data is Map) {
+        final Object? rawNickname = data['nickname'];
+        if (rawNickname is String && rawNickname.trim().isNotEmpty) {
+          nickname = rawNickname.trim();
         }
-      } else {
-        if (mounted) {
-          setState(() {
-            _currentUserNickname = widget.currentUserId;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _currentUserNickname = widget.currentUserId;
-        });
       }
     }
   }
