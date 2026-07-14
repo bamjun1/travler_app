@@ -312,15 +312,26 @@ class _MapScreenState extends State<MapScreen> {
     final Result<List<Place>> result = await fetch();
     if (result.isFailure) {
       final AppError error = result.errorOrNull!;
-      AppLogger.forTag('MapScreen').warning('카카오 장소 동기화 실패: $progressMessage', error);
+      AppLogger.forTag('MapScreen')
+          .warning('카카오 장소 동기화 실패: $progressMessage', error);
       throw error;
     }
-    await _syncKakaoDataToFirestore(result.getOrThrow());
+    final List<Place> fetched = result.getOrThrow();
+    final List<Place> validPlaces = displayablePlaces(fetched);
+    if (validPlaces.length != fetched.length) {
+      AppLogger.forTag('MapScreen').warning(
+        '좌표가 유효하지 않은 장소 ${fetched.length - validPlaces.length}건을 제외합니다: $progressMessage',
+      );
+    }
+    await _syncKakaoDataToFirestore(validPlaces);
   }
 
   // _fetchData: Kakao API 및 Firestore에서 장소 데이터 가져오기
   Future<void> _fetchData() async {
     if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    final AppLogger logger = AppLogger.forTag('MapScreen');
 
     setState(() {
       _isLoading = true;
@@ -328,8 +339,8 @@ class _MapScreenState extends State<MapScreen> {
     });
 
     try {
-      bool isSynced = await _isKakaoDataSynced();
-      final l10n = AppLocalizations.of(context)!; // Context가 유효하므로 l10n 인스턴스 가져오기
+      final bool isSynced = await _isKakaoDataSynced();
+      if (!mounted) return;
 
       if (!isSynced) {
         final kakaoApiService = KakaoApiService();
