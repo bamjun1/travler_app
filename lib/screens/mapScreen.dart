@@ -267,7 +267,12 @@ class _MapScreenState extends State<MapScreen> {
           nickname = rawNickname.trim();
         }
       }
+    } catch (error) {
+      AppLogger.forTag('MapScreen').warning('사용자 닉네임 조회 실패', error);
     }
+    _safeSetState(() {
+      _currentUserNickname = nickname;
+    });
   }
 
 
@@ -301,10 +306,9 @@ class _MapScreenState extends State<MapScreen> {
   // _fetchAndSyncPlaces: 카카오 API 조회 결과를 검증하고 Firestore에 동기화
   Future<void> _fetchAndSyncPlaces(
     Future<Result<List<Place>>> Function() fetch,
-    AppLocalizations l10n,
     String progressMessage,
   ) async {
-    if (mounted) setState(() => _syncProgressMessage = progressMessage);
+    _safeSetState(() => _syncProgressMessage = progressMessage);
     final Result<List<Place>> result = await fetch();
     if (result.isFailure) {
       final AppError error = result.errorOrNull!;
