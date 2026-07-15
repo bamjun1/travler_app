@@ -343,21 +343,18 @@ class _MapScreenState extends State<MapScreen> {
       if (!mounted) return;
 
       if (!isSynced) {
-        final kakaoApiService = KakaoApiService();
+        final KakaoApiService kakaoApiService = KakaoApiService();
 
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchHospitals(),
-          l10n,
           l10n.syncingHospitals,
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchPharmacies(),
-          l10n,
           l10n.syncingPharmacies,
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchPoliceStations(),
-          l10n,
           l10n.syncingPoliceStations,
         );
         await _fetchAndSyncPlaces(
