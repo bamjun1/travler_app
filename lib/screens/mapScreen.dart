@@ -359,22 +359,18 @@ class _MapScreenState extends State<MapScreen> {
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchAtms(),
-          l10n,
           l10n.syncingATMs,
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchBanks(),
-          l10n,
           l10n.syncingBanks,
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchCurrencyExchanges(),
-          l10n,
           l10n.syncingCurrencyExchanges,
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchPublicToilets(),
-          l10n,
           l10n.syncingPublicToilets,
         );
         await _fetchAndSyncPlaces(
