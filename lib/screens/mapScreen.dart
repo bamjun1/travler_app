@@ -375,22 +375,26 @@ class _MapScreenState extends State<MapScreen> {
         );
         await _fetchAndSyncPlaces(
           () => kakaoApiService.fetchLockers(),
-          l10n,
           l10n.syncingLockers,
         );
+        if (!mounted) return;
 
         await _setKakaoDataSynced();
       }
 
-      final userPlacesSnapshot = await _firestore.collection('places').get();
+      final userPlacesSnapshot =
+          await _firestore.collection('places').get();
+      if (!mounted) return;
 
       final List<Place> userPlaces = <Place>[];
       for (final doc in userPlacesSnapshot.docs) {
         final Place? place = Place.tryFromJson(doc.data(), id: doc.id);
         if (place == null) {
-          AppLogger.forTag('MapScreen').warning(
-            '장소 문서를 파싱하지 못해 건너뜁니다: ${doc.id}',
-          );
+          logger.warning('장소 문서를 파싱하지 못해 건너뜁니다: ${doc.id}');
+          continue;
+        }
+        if (!place.hasValidLocation) {
+          logger.warning('좌표가 유효하지 않은 장소 문서를 건너뜁니다: ${doc.id}');
           continue;
         }
         userPlaces.add(place);
