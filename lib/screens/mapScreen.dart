@@ -400,43 +400,36 @@ class _MapScreenState extends State<MapScreen> {
         userPlaces.add(place);
       }
 
-      if (mounted) {
-        setState(() {
-          // Place 객체의 subcategory 필드가 영어 키로 저장되어 있다고 가정하고 필터링합니다.
-          _hospitals = userPlaces.where((place) => place.subcategory == 'hospital_location').toList();
-          _pharmacies = userPlaces.where((place) => place.subcategory == 'pharmacy_location').toList();
-          _policeStations = userPlaces.where((place) => place.subcategory == 'police_station').toList();
-          _atms = userPlaces.where((place) => place.subcategory == 'atm_location').toList();
-          _banks = userPlaces.where((place) => place.subcategory == 'bank_location').toList();
-          _currencyExchanges = userPlaces.where((place) => place.subcategory == 'currency_exchange_location').toList();
-          _publicToilets = userPlaces.where((place) => place.subcategory == 'public_restroom').toList();
-          _lockers = userPlaces.where((place) => place.subcategory == 'locker').toList();
-          _chargingStations = userPlaces.where((place) => place.subcategory == 'phone_charging_location').toList();
-          _publicWifis = userPlaces.where((place) => place.subcategory == 'public_wifi_location').toList();
-          // _restrooms는 'public_restroom'과 중복될 수 있으므로, 별도의 subcategory 키가 없다면 제거 또는 통합 고려
-          // _restrooms = userPlaces.where((place) => place.subcategory == 'restroom_location').toList();
+      if (!mounted) return;
+      setState(() {
+        // Place 객체의 subcategory 필드가 영어 키로 저장되어 있다고 가정하고 필터링합니다.
+        _hospitals = userPlaces.where((place) => place.subcategory == 'hospital_location').toList();
+        _pharmacies = userPlaces.where((place) => place.subcategory == 'pharmacy_location').toList();
+        _policeStations = userPlaces.where((place) => place.subcategory == 'police_station').toList();
+        _atms = userPlaces.where((place) => place.subcategory == 'atm_location').toList();
+        _banks = userPlaces.where((place) => place.subcategory == 'bank_location').toList();
+        _currencyExchanges = userPlaces.where((place) => place.subcategory == 'currency_exchange_location').toList();
+        _publicToilets = userPlaces.where((place) => place.subcategory == 'public_restroom').toList();
+        _lockers = userPlaces.where((place) => place.subcategory == 'locker').toList();
+        _chargingStations = userPlaces.where((place) => place.subcategory == 'phone_charging_location').toList();
+        _publicWifis = userPlaces.where((place) => place.subcategory == 'public_wifi_location').toList();
+        // _restrooms는 'public_restroom'과 중복될 수 있으므로, 별도의 subcategory 키가 없다면 제거 또는 통합 고려
+        // _restrooms = userPlaces.where((place) => place.subcategory == 'restroom_location').toList();
 
-          _isLoading = false;
-          _syncProgressMessage = l10n.syncComplete;
-        });
-      }
+        _isLoading = false;
+        _syncProgressMessage = l10n.syncComplete;
+      });
 
       if (widget.selectedPlaceId != null && _isMapReady) {
         await _moveToSelectedPlace(widget.selectedPlaceId!);
       }
     } catch (e) {
       final AppError error = ErrorMapper.toAppError(e);
-      AppLogger.forTag('MapScreen').error('장소 데이터 로드 실패', error);
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.dataSyncError(error.userMessage))),
-          );
-        }
-      }
+      logger.error('장소 데이터 로드 실패', error);
+      _safeSetState(() {
+        _isLoading = false;
+      });
+      _showSnackBar(l10n.dataSyncError(error.userMessage));
     }
   }
 
@@ -447,6 +440,12 @@ class _MapScreenState extends State<MapScreen> {
     int batchCount = 0;
 
     for (var place in places) {
+      if (!place.hasValidLocation) {
+        AppLogger.forTag('MapScreen').warning(
+          '좌표가 유효하지 않은 장소는 저장하지 않습니다: ${place.id}',
+        );
+        continue;
+      }
       DocumentReference docRef = _firestore.collection('places').doc(place.id);
       DocumentSnapshot doc = await docRef.get();
 
@@ -483,6 +482,7 @@ class _MapScreenState extends State<MapScreen> {
 
   // _onMapCreated: Google Map 초기화 및 카메라 설정
   void _onMapCreated(GoogleMapController controller) {
+    if (!mounted) return;
     mapController = controller;
     if (mounted) {
       setState(() {
