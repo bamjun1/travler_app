@@ -484,27 +484,35 @@ class _MapScreenState extends State<MapScreen> {
   void _onMapCreated(GoogleMapController controller) {
     if (!mounted) return;
     mapController = controller;
-    if (mounted) {
-      setState(() {
-        _isMapReady = true;
-      });
-    }
-    if (_currentPosition != null) {
-      controller.animateCamera(CameraUpdate.newLatLng(_currentPosition!));
+    setState(() {
+      _isMapReady = true;
+    });
+    final LatLng? position = _currentPosition;
+    if (Place.isValidLocation(position)) {
+      unawaited(controller.animateCamera(CameraUpdate.newLatLng(position!)));
     }
     if (widget.selectedPlaceId != null && !_isLoading) {
-      _moveToSelectedPlace(widget.selectedPlaceId!);
+      unawaited(_moveToSelectedPlace(widget.selectedPlaceId!));
     }
   }
 
   // _isPlaceFavorited: 장소가 찜 목록에 있는지 확인
   Future<bool> _isPlaceFavorited(String placeId) async {
-    DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
-    if (userDoc.exists) {
-      List<String> favorites = List<String>.from(userDoc['favorites'] ?? []);
-      return favorites.contains(placeId);
+    final String normalizedId = placeId.trim();
+    if (normalizedId.isEmpty) return false;
+    try {
+      final DocumentSnapshot userDoc = await _firestore
+          .collection('users')
+          .doc(widget.currentUserId)
+          .get();
+      if (userDoc.exists) {
+        return _readListField(userDoc, 'favorites').contains(normalizedId);
+      }
+      return false;
+    } catch (error) {
+      AppLogger.forTag('MapScreen').warning('찜 상태 조회 실패', error);
+      return false;
     }
-    return false;
   }
 
   // _toggleFavorite: 장소 찜 목록 추가/제거
