@@ -517,16 +517,20 @@ class _MapScreenState extends State<MapScreen> {
 
   // _toggleFavorite: 장소 찜 목록 추가/제거
   Future<void> _toggleFavorite(String placeId) async {
-    try {
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(widget.currentUserId).get();
-      List<String> favorites = [];
-      if (userDoc.exists) {
-        favorites = List<String>.from(userDoc['favorites'] ?? []);
-      }
+    final String normalizedId = placeId.trim();
+    if (!mounted || normalizedId.isEmpty) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
 
-      bool isFavorited = favorites.contains(placeId);
+    try {
+      final DocumentReference userRef =
+          _firestore.collection('users').doc(widget.currentUserId);
+      final DocumentSnapshot userDoc = await userRef.get();
+      final List<String> favorites = _readListField(userDoc, 'favorites');
+
+      final bool isFavorited = favorites.contains(normalizedId);
       if (isFavorited) {
-        favorites.remove(placeId);
+        favorites.remove(normalizedId);
       } else {
         favorites.add(placeId);
       }
