@@ -532,17 +532,16 @@ class _MapScreenState extends State<MapScreen> {
       if (isFavorited) {
         favorites.remove(normalizedId);
       } else {
-        favorites.add(placeId);
+        favorites.add(normalizedId);
       }
 
-      await _firestore.collection('users').doc(widget.currentUserId).update({
-        'favorites': favorites,
-      });
+      await userRef.update(<String, dynamic>{'favorites': favorites});
 
-      DocumentSnapshot placeDoc = await _firestore.collection('places').doc(placeId).get();
-      List<String> favoritedBy = [];
-      if (placeDoc.exists) {
-        favoritedBy = List<String>.from(placeDoc['favoritedBy'] ?? []);
+      final DocumentReference placeRef =
+          _firestore.collection('places').doc(normalizedId);
+      final DocumentSnapshot placeDoc = await placeRef.get();
+      if (!placeDoc.exists) {
+        throw StateError('장소 문서를 찾을 수 없습니다: $normalizedId');
       }
 
       if (isFavorited) {
