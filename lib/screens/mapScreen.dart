@@ -561,9 +561,22 @@ class _MapScreenState extends State<MapScreen> {
 
   // _moveToSelectedPlace: 선택된 장소로 지도 이동 및 세부 정보 표시
   Future<void> _moveToSelectedPlace(String placeId) async {
-    while (mapController == null) {
-      await Future.delayed(const Duration(milliseconds: 100));
+    final String normalizedId = placeId.trim();
+    if (normalizedId.isEmpty || _lastProcessedPlaceId == normalizedId) {
+      return;
     }
+
+    // 지도 준비를 기다리되, 페이지가 사라지면 즉시 중단한다.
+    final Stopwatch waitTimer = Stopwatch()..start();
+    while (mapController == null) {
+      if (!mounted || waitTimer.elapsed >= mapReadyTimeout) {
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    if (!mounted) return;
+    final GoogleMapController? controller = mapController;
+    if (controller == null) return;
 
     if (_lastProcessedPlaceId == placeId) {
       return;
