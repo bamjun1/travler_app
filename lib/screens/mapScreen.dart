@@ -543,25 +543,19 @@ class _MapScreenState extends State<MapScreen> {
       if (!placeDoc.exists) {
         throw StateError('장소 문서를 찾을 수 없습니다: $normalizedId');
       }
-
+      final List<String> favoritedBy = _readListField(placeDoc, 'favoritedBy');
       if (isFavorited) {
         favoritedBy.remove(widget.currentUserId);
       } else {
         favoritedBy.add(widget.currentUserId);
       }
 
-      await _firestore.collection('places').doc(placeId).update({
-        'favoritedBy': favoritedBy,
-      });
+      await placeRef.update(<String, dynamic>{'favoritedBy': favoritedBy});
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isFavorited ? AppLocalizations.of(context)!.favoriteRemoved : AppLocalizations.of(context)!.favoriteAdded)),
-      );
-
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context)!.favoriteUpdateError)),
-      );
+      _showSnackBar(isFavorited ? l10n.favoriteRemoved : l10n.favoriteAdded);
+    } catch (error) {
+      AppLogger.forTag('MapScreen').warning('찜 상태 변경 실패', error);
+      _showSnackBar(l10n.favoriteUpdateError);
     }
   }
 
