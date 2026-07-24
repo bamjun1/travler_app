@@ -578,32 +578,20 @@ class _MapScreenState extends State<MapScreen> {
     final GoogleMapController? controller = mapController;
     if (controller == null) return;
 
-    if (_lastProcessedPlaceId == placeId) {
+    final Place? selectedPlace = findPlaceById(_allPlaces, normalizedId);
+    if (selectedPlace == null) {
+      AppLogger.forTag('MapScreen')
+          .warning('선택된 장소를 찾을 수 없습니다: $normalizedId');
+      return;
+    }
+    if (!selectedPlace.hasValidLocation) {
+      AppLogger.forTag('MapScreen')
+          .warning('선택된 장소의 좌표가 유효하지 않습니다: $normalizedId');
       return;
     }
 
-    Place? selectedPlace;
-    for (var place in [
-      ..._hospitals,
-      ..._pharmacies,
-      ..._policeStations,
-      ..._atms,
-      ..._banks,
-      ..._currencyExchanges,
-      ..._publicToilets,
-      ..._lockers,
-      ..._restrooms,
-      ..._chargingStations,
-      ..._publicWifis,
-    ]) {
-      if (place.id == placeId) {
-        selectedPlace = place;
-        break;
-      }
-    }
-
-    if (selectedPlace != null) {
-      await mapController!.animateCamera(
+    try {
+      await controller.animateCamera(
         CameraUpdate.newLatLngZoom(selectedPlace.location, 15),
       );
       _showPlaceDetailsBottomSheet(selectedPlace);
