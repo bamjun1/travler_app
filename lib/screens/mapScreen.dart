@@ -594,14 +594,25 @@ class _MapScreenState extends State<MapScreen> {
       await controller.animateCamera(
         CameraUpdate.newLatLngZoom(selectedPlace.location, 15),
       );
-      _showPlaceDetailsBottomSheet(selectedPlace);
-      _lastProcessedPlaceId = placeId;
+    } catch (error) {
+      AppLogger.forTag('MapScreen').warning('선택한 장소로 지도 이동 실패', error);
+      return;
     }
+    if (!mounted) return;
+    _lastProcessedPlaceId = normalizedId;
+    _showPlaceDetailsBottomSheet(selectedPlace);
   }
 
   // _showPlaceDetailsBottomSheet: 장소 세부 정보 바텀시트 표시
   void _showPlaceDetailsBottomSheet(Place place) {
-    final l10n = AppLocalizations.of(context)!;
+    if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    if (!place.hasValidLocation) {
+      AppLogger.forTag('MapScreen')
+          .warning('좌표가 유효하지 않은 장소의 상세 정보를 표시하지 않습니다: ${place.id}');
+      return;
+    }
 
     showModalBottomSheet(
       context: context,
