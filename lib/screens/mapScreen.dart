@@ -630,9 +630,7 @@ class _MapScreenState extends State<MapScreen> {
                 }
 
                 bool isFavorited = snapshot.data ?? false;
-                double averageRating = place.reviews.isNotEmpty
-                    ? place.reviews.map((r) => r.rating).reduce((a, b) => a + b) / place.reviews.length
-                    : 0.0;
+                final double averageRating = place.averageRating;
 
                 return FractionallySizedBox(
                   heightFactor: 0.4,
@@ -656,6 +654,7 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                               onPressed: () async {
                                 await _toggleFavorite(place.id);
+                                if (!context.mounted) return;
                                 setState(() {});
                               },
                             ),
@@ -723,9 +722,14 @@ class _MapScreenState extends State<MapScreen> {
   // _getNickname: Firestore에서 사용자 닉네임 조회
   Future<String> _getNickname(String userId) async {
     try {
-      DocumentSnapshot userDoc = await _firestore.collection('users').doc(userId).get();
-      if (userDoc.exists) {
-        return (userDoc.data() as Map<String, dynamic>)['nickname'] as String? ?? userId;
+      final DocumentSnapshot userDoc =
+          await _firestore.collection('users').doc(userId).get();
+      final Object? data = userDoc.data();
+      if (userDoc.exists && data is Map) {
+        final Object? rawNickname = data['nickname'];
+        if (rawNickname is String && rawNickname.trim().isNotEmpty) {
+          return rawNickname.trim();
+        }
       }
       return userId;
     } catch (e) {
