@@ -754,17 +754,15 @@ class _MapScreenState extends State<MapScreen> {
     double newRating = 3.0;
 
     if (_currentUserNickname == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.userInfoLoadingError)),
-      );
+      _showSnackBar(l10n.userInfoLoadingError);
       return;
     }
 
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return StatefulBuilder(
-          builder: (context, setState) {
+          builder: (dialogContext, setDialogState) {
             return AlertDialog(
               title: Text(l10n.addCommentTitle),
               content: SingleChildScrollView(
