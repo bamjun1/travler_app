@@ -732,17 +732,26 @@ class _MapScreenState extends State<MapScreen> {
         }
       }
       return userId;
-    } catch (e) {
+    } catch (error) {
+      AppLogger.forTag('MapScreen').warning('사용자 닉네임 조회 실패', error);
       return userId;
     }
   }
 
   // _showAddCommentDialog: 리뷰 추가 다이얼로그 표시
   void _showAddCommentDialog(Place place) {
+    if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+    if (!place.hasValidLocation) {
+      AppLogger.forTag('MapScreen').warning(
+        '좌표가 유효하지 않은 장소에는 리뷰를 추가하지 않습니다: ${place.id}',
+      );
+      return;
+    }
+
     final TextEditingController commentController = TextEditingController();
     double newRating = 3.0;
-
-    final l10n = AppLocalizations.of(context)!;
 
     if (_currentUserNickname == null) {
       ScaffoldMessenger.of(context).showSnackBar(
