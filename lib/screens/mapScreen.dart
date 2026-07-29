@@ -799,25 +799,31 @@ class _MapScreenState extends State<MapScreen> {
               actions: [
                 TextButton(
                   onPressed: () {
-                    if (mounted) {
-                      Navigator.pop(context);
+                    if (dialogContext.mounted) {
+                      Navigator.pop(dialogContext);
                     }
                   },
                   child: Text(l10n.cancelButton),
                 ),
                 TextButton(
                   onPressed: () async {
-                    if (commentController.text.isNotEmpty) {
-                      Review newReview = Review(
-                        userId: widget.currentUserId,
-                        rating: newRating,
-                        comment: commentController.text,
-                        likes: 0,
-                      );
+                    final String comment = commentController.text.trim();
+                    if (comment.isEmpty) {
+                      _showSnackBar(l10n.enterCommentContentPrompt);
+                      return;
+                    }
+                    final double rating = newRating.isFinite
+                        ? newRating.clamp(1.0, 5.0).toDouble()
+                        : 3.0;
 
-                      DocumentSnapshot doc = await _firestore.collection('places').doc(place.id).get();
+                    try {
+                      final DocumentSnapshot doc = await _firestore
+                          .collection('places')
+                          .doc(place.id)
+                          .get();
                       final List<Review> reviews = <Review>[];
                       if (doc.exists) {
+                        final Object? data = doc.data();
                         final Object? rawReviews =
                             (doc.data() as Map<String, dynamic>?)?['reviews'];
                         if (rawReviews is List) {
