@@ -825,10 +825,11 @@ class _MapScreenState extends State<MapScreen> {
                       if (doc.exists) {
                         final Object? data = doc.data();
                         final Object? rawReviews =
-                            (doc.data() as Map<String, dynamic>?)?['reviews'];
+                            data is Map ? data['reviews'] : null;
                         if (rawReviews is List) {
                           for (final Object? rawReview in rawReviews) {
-                            final Review? review = Review.tryFromJson(rawReview);
+                            final Review? review =
+                                Review.tryFromJson(rawReview);
                             if (review != null) {
                               reviews.add(review);
                             }
@@ -836,15 +837,20 @@ class _MapScreenState extends State<MapScreen> {
                         }
                       }
 
-                      reviews.add(newReview);
+                      reviews.add(Review(
+                        userId: widget.currentUserId,
+                        rating: rating,
+                        comment: comment,
+                        likes: 0,
+                      ));
 
-                      await _firestore.collection('places').doc(place.id).update({
-                        'reviews': reviews.map((r) => {
-                          'userId': r.userId,
-                          'rating': r.rating,
-                          'comment': r.comment,
-                          'likes': r.likes,
-                        }).toList(),
+                      await _firestore
+                          .collection('places')
+                          .doc(place.id)
+                          .update(<String, dynamic>{
+                        'reviews': reviews
+                            .map((Review review) => review.toJson())
+                            .toList(growable: false),
                       });
 
                       await _fetchData(); // 데이터 새로고침
