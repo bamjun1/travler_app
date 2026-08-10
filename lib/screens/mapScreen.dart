@@ -853,11 +853,18 @@ class _MapScreenState extends State<MapScreen> {
                             .toList(growable: false),
                       });
 
+                      if (!mounted) return;
                       await _fetchData(); // 데이터 새로고침
-
-                      if (mounted) {
-                        Navigator.pop(context);
+                      if (dialogContext.mounted) {
+                        Navigator.pop(dialogContext);
                       }
+                    } catch (error) {
+                      final AppError appError = ErrorMapper.toAppError(error);
+                      AppLogger.forTag('MapScreen')
+                          .warning('리뷰 저장 실패', appError);
+                      _showSnackBar(
+                        l10n.commentSaveError(appError.userMessage),
+                      );
                     }
                   },
                   child: Text(l10n.addButton),
