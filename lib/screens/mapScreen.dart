@@ -879,10 +879,12 @@ class _MapScreenState extends State<MapScreen> {
 
   // _showAddPlaceDialog: 새 장소 추가 카테고리 선택 다이얼로그
   void _showAddPlaceDialog() {
+    if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+
     String? selectedCategoryKey; // 내부 로직용 영어 키
     String? selectedSubcategoryKey; // 내부 로직용 영어 키
-
-    final l10n = AppLocalizations.of(context)!;
 
     showDialog(
       context: context,
@@ -961,8 +963,9 @@ class _MapScreenState extends State<MapScreen> {
 
   // _showLocationPickerDialog: 장소 위치 선택 다이얼로그
   void _showLocationPickerDialog(String categoryKey, String subcategoryKey) { // 인자 이름을 key로 변경
-    LatLng initialMarkerPosition = _currentPosition ?? initialPosition;
-    LatLng selectedPosition = initialMarkerPosition;
+    if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
 
     final l10n = AppLocalizations.of(context)!;
 
