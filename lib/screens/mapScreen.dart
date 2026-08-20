@@ -967,7 +967,10 @@ class _MapScreenState extends State<MapScreen> {
     final AppLocalizations? l10n = AppLocalizations.of(context);
     if (l10n == null) return;
 
-    final l10n = AppLocalizations.of(context)!;
+    final LatLng initialMarkerPosition = Place.isValidLocation(_currentPosition)
+        ? _currentPosition!
+        : initialPosition;
+    LatLng selectedPosition = initialMarkerPosition;
 
     showDialog(
       context: context,
@@ -1012,6 +1015,12 @@ class _MapScreenState extends State<MapScreen> {
             ),
             TextButton(
               onPressed: () {
+                if (!Place.isValidLocation(selectedPosition)) {
+                  _showSnackBar(
+                    l10n.locationFetchError('invalid coordinate'),
+                  );
+                  return;
+                }
                 Navigator.pop(context);
                 _showAddPlaceDetailsDialog(categoryKey, subcategoryKey, selectedPosition); // 영어 키 전달
               },
@@ -1025,6 +1034,10 @@ class _MapScreenState extends State<MapScreen> {
 
   // _showAddPlaceDetailsDialog: 장소 세부 정보 입력 다이얼로그
   void _showAddPlaceDetailsDialog(String categoryKey, String subcategoryKey, LatLng position) { // 인자 이름을 key로 변경
+    if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
+
     final nameController = TextEditingController();
     bool isFree = true;
 
