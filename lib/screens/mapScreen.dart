@@ -1041,8 +1041,6 @@ class _MapScreenState extends State<MapScreen> {
     final nameController = TextEditingController();
     bool isFree = true;
 
-    final l10n = AppLocalizations.of(context)!;
-
     showDialog(
       context: context,
       builder: (context) {
@@ -1079,10 +1077,22 @@ class _MapScreenState extends State<MapScreen> {
                     const SizedBox(height: 10),
                     ElevatedButton(
                       onPressed: () async {
-                        if (nameController.text.isNotEmpty) {
+                        final String placeName = nameController.text.trim();
+                        if (placeName.isEmpty) {
+                          _showSnackBar(l10n.enterPlaceName);
+                          return;
+                        }
+                        if (!Place.isValidLocation(position)) {
+                          _showSnackBar(
+                            l10n.locationFetchError('invalid coordinate'),
+                          );
+                          return;
+                        }
+
+                        try {
                           final newPlace = Place(
                             id: _firestore.collection('places').doc().id,
-                            name: nameController.text,
+                            name: placeName,
                             location: position,
                             category: categoryKey, // 영어 키 저장
                             subcategory: subcategoryKey, // 영어 키 저장
