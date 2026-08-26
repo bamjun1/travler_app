@@ -1103,7 +1103,10 @@ class _MapScreenState extends State<MapScreen> {
                             reports: [],
                           );
 
-                          await _firestore.collection('places').doc(newPlace.id).set({
+                          await _firestore
+                              .collection('places')
+                              .doc(newPlace.id)
+                              .set(<String, dynamic>{
                             'id': newPlace.id,
                             'name': newPlace.name,
                             'latitude': newPlace.location.latitude,
@@ -1118,8 +1121,10 @@ class _MapScreenState extends State<MapScreen> {
                             'favoritedBy': [],
                           });
 
+                          if (!mounted) return;
                           await _fetchData(); // 데이터 새로고침
-                          if (mounted) {
+                          if (!mounted) return;
+                          if (context.mounted) {
                             Navigator.pop(context);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(content: Text(l10n.placeAddedSuccess)),
