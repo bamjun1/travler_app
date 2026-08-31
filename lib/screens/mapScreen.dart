@@ -1126,15 +1126,15 @@ class _MapScreenState extends State<MapScreen> {
                           if (!mounted) return;
                           if (context.mounted) {
                             Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(l10n.placeAddedSuccess)),
-                            );
-                            _moveToSelectedPlace(newPlace.id); // 새로 추가된 장소로 이동
                           }
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(l10n.enterPlaceName)),
-                          );
+                          _showSnackBar(l10n.placeAddedSuccess);
+                          await _moveToSelectedPlace(newPlace.id); // 새로 추가된 장소로 이동
+                        } catch (error) {
+                          final AppError appError =
+                              ErrorMapper.toAppError(error);
+                          AppLogger.forTag('MapScreen')
+                              .warning('장소 추가 실패', appError);
+                          _showSnackBar(l10n.dataSyncError(appError.userMessage));
                         }
                       },
                       child: Text(l10n.addPlaceButton),
@@ -1158,7 +1158,7 @@ class _MapScreenState extends State<MapScreen> {
   // _buildMarker: 마커 생성
   // 역할: 장소 데이터를 기반으로 Google Maps 마커 생성
   Marker _buildMarker(Place place) {
-    BitmapDescriptor icon;
+    final BitmapDescriptor fallbackIcon = BitmapDescriptor.defaultMarker;
     // 다국어 적용: place.subcategory가 영어 키로 되어 있으므로, 영어 키로 비교
     switch (place.subcategory) {
       case 'hospital_location':
