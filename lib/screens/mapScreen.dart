@@ -1160,42 +1160,26 @@ class _MapScreenState extends State<MapScreen> {
   Marker _buildMarker(Place place) {
     final BitmapDescriptor fallbackIcon = BitmapDescriptor.defaultMarker;
     // 다국어 적용: place.subcategory가 영어 키로 되어 있으므로, 영어 키로 비교
-    switch (place.subcategory) {
-      case 'hospital_location':
-        icon = hospitalIcon!;
-        break;
-      case 'pharmacy_location':
-        icon = pharmacyIcon!;
-        break;
-      case 'police_station':
-        icon = policeIcon!;
-        break;
-      case 'atm_location':
-        icon = atmIcon!;
-        break;
-      case 'bank_location':
-        icon = bankIcon!;
-        break;
-      case 'currency_exchange_location':
-        icon = currencyExchangeIcon!;
-        break;
-      case 'public_restroom':
-        icon = publicToiletIcon!;
-        break;
-      case 'locker':
-        icon = place.isFree ? lockerFreeIcon! : lockerPaidIcon!;
-        break;
-      case 'phone_charging_location':
-        icon = chargingStationIcon!;
-        break;
-      case 'public_wifi_location': // 공공 와이파이 서브카테고리 키
-        icon = publicWifiIcon!;
-        break;
-      default:
-        icon = BitmapDescriptor.defaultMarker;
-    }
+    // 아이콘이 아직 준비되지 않았더라도 기본 마커로 안전하게 대체한다.
+    final BitmapDescriptor icon = switch (place.subcategory) {
+      'hospital_location' => hospitalIcon ?? fallbackIcon,
+      'pharmacy_location' => pharmacyIcon ?? fallbackIcon,
+      'police_station' => policeIcon ?? fallbackIcon,
+      'atm_location' => atmIcon ?? fallbackIcon,
+      'bank_location' => bankIcon ?? fallbackIcon,
+      'currency_exchange_location' => currencyExchangeIcon ?? fallbackIcon,
+      'public_restroom' => publicToiletIcon ?? fallbackIcon,
+      'locker' => (place.isFree ? lockerFreeIcon : lockerPaidIcon) ??
+          fallbackIcon,
+      'phone_charging_location' => chargingStationIcon ?? fallbackIcon,
+      'public_wifi_location' => publicWifiIcon ?? fallbackIcon,
+      _ => fallbackIcon,
+    };
 
-    final l10n = AppLocalizations.of(context)!;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    final String snippet = l10n == null
+        ? place.subcategory
+        : '${l10n.translateCategory(place.category)} - ${l10n.translateSubcategory(place.subcategory)}';
     // 마커 정보 창 제목 및 스니펫도 다국어 적용 (필요하다면 Place 모델에 번역 키를 추가)
     return Marker(
       markerId: MarkerId(place.id),
@@ -1203,7 +1187,7 @@ class _MapScreenState extends State<MapScreen> {
       icon: icon,
       infoWindow: InfoWindow(
         title: place.name,
-        snippet: '${l10n.translateCategory(place.category)} - ${l10n.translateSubcategory(place.subcategory)}',
+        snippet: snippet,
         onTap: () => _showPlaceDetailsBottomSheet(place),
       ),
       onTap: () => _showPlaceDetailsBottomSheet(place),
@@ -1235,7 +1219,8 @@ class _MapScreenState extends State<MapScreen> {
     if (_categoryEnabled['public_wifi'] == true) {
       filteredPlaces.addAll(_publicWifis);
     }
-    return filteredPlaces;
+    // 손상된 좌표가 섞여 있더라도 지도/마커 생성 단계로 전달하지 않는다.
+    return displayablePlaces(filteredPlaces);
   }
 
   // _showCategoryFilterSheet: 카테고리 필터 바텀시트 표시
