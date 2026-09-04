@@ -1225,7 +1225,9 @@ class _MapScreenState extends State<MapScreen> {
 
   // _showCategoryFilterSheet: 카테고리 필터 바텀시트 표시
   void _showCategoryFilterSheet(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    if (!mounted) return;
+    final AppLocalizations? l10n = AppLocalizations.of(context);
+    if (l10n == null) return;
     showModalBottomSheet(
       context: context,
       builder: (context) {
@@ -1253,7 +1255,8 @@ class _MapScreenState extends State<MapScreen> {
                           setModalState(() {
                             _categoryEnabled[key] = selected;
                           });
-                          setState(() { // 부모 위젯의 상태를 업데이트하여 지도에 반영
+                          // 부모 화면이 이미 사라졌으면 setState를 호출하지 않는다.
+                          _safeSetState(() {
                             _categoryEnabled[key] = selected;
                           });
                         },

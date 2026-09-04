@@ -241,7 +241,7 @@ class KakaoApiService {
     });
   }
 
-  Future<http.Response> _get(Uri uri, Map<String, String> headers) {
+  Future<http.Response> _get(Uri uri, Map<String, String> headers) async {
     final http.Client? client = _client;
     final Future<http.Response> request = client == null
         ? http.get(uri, headers: headers)
