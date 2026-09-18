@@ -243,10 +243,16 @@ class KakaoApiService {
 
   Future<http.Response> _get(Uri uri, Map<String, String> headers) async {
     final http.Client? client = _client;
-    final Future<http.Response> request = client == null
-        ? http.get(uri, headers: headers)
-        : client.get(uri, headers: headers);
-    return request.timeout(_timeout);
+    if (client != null) {
+      return client.get(uri, headers: headers).timeout(_timeout);
+    }
+    // 주입된 클라이언트가 없으면 요청 단위 임시 클라이언트를 만들고 반드시 닫는다.
+    final http.Client temporaryClient = http.Client();
+    try {
+      return await temporaryClient.get(uri, headers: headers).timeout(_timeout);
+    } finally {
+      temporaryClient.close();
+    }
   }
 
   Place? _parsePlace(
@@ -268,12 +274,7 @@ class KakaoApiService {
 
     final bool invalid = id.isEmpty ||
         name.isEmpty ||
-        latitude == null ||
-        longitude == null ||
-        latitude < -90 ||
-        latitude > 90 ||
-        longitude < -180 ||
-        longitude > 180;
+        !Place.isValidCoordinate(latitude, longitude);
     if (invalid) {
       _logger.warning('$source 문서[$index]의 필수 필드가 유효하지 않아 건너뜁니다.');
       return null;
@@ -282,7 +283,7 @@ class KakaoApiService {
     return Place(
       id: id,
       name: name,
-      location: LatLng(latitude, longitude),
+      final LatLng location = LatLng(latitude!, longitude!);
       category: category,
       subcategory: subcategory,
       isEncrypted: false,
