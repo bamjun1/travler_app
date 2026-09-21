@@ -423,6 +423,66 @@ void main() {
     });
   });
 
+  group('Place 지도 표시 안전성', () {
+    test('isValidCoordinate는 유한값과 위경도 범위를 검사한다', () {
+      expect(Place.isValidCoordinate(37.5, 127.0), isTrue);
+      expect(Place.isValidCoordinate(-90.0, 180.0), isTrue);
+      expect(Place.isValidCoordinate(90.0, -180.0), isTrue);
+      expect(Place.isValidCoordinate(null, 127.0), isFalse);
+      expect(Place.isValidCoordinate(37.5, null), isFalse);
+      expect(Place.isValidCoordinate(double.nan, 127.0), isFalse);
+      expect(Place.isValidCoordinate(37.5, double.infinity), isFalse);
+      expect(Place.isValidCoordinate(90.1, 127.0), isFalse);
+      expect(Place.isValidCoordinate(37.5, -180.1), isFalse);
+    });
+
+    test('hasValidLocation은 손상된 좌표를 가진 Place를 구분한다', () {
+      final Place valid = Place(
+        id: 'valid',
+        name: '유효',
+        location: const LatLng(37.5, 127.0),
+        category: 'c',
+        subcategory: 's',
+      );
+      final Place invalid = Place(
+        id: 'invalid',
+        name: '무효',
+        location: const LatLng(double.nan, 127.0),
+        category: 'c',
+        subcategory: 's',
+      );
+
+      expect(Place.isValidLocation(valid.location), isTrue);
+      expect(Place.isValidLocation(null), isFalse);
+      expect(valid.hasValidLocation, isTrue);
+      expect(invalid.hasValidLocation, isFalse);
+    });
+
+    test('averageRating은 리뷰 평균을 계산하고 리뷰가 없으면 0.0이다', () {
+      final Place noReviews = Place(
+        id: 'none',
+        name: '리뷰 없음',
+        location: const LatLng(37.5, 127.0),
+        category: 'c',
+        subcategory: 's',
+      );
+      final Place withReviews = Place(
+        id: 'reviews',
+        name: '리뷰 있음',
+        location: const LatLng(37.5, 127.0),
+        category: 'c',
+        subcategory: 's',
+        reviews: <Review>[
+          Review(userId: 'u1', rating: 5, comment: '좋아요'),
+          Review(userId: 'u2', rating: 3, comment: '보통'),
+        ],
+      );
+
+      expect(noReviews.averageRating, 0.0);
+      expect(withReviews.averageRating, 4.0);
+    });
+  });
+
   group('Review.fromJson', () {
     test('유효한 리뷰를 정규화해 반환한다', () {
       final Review review = Review.fromJson(<String, dynamic>{
