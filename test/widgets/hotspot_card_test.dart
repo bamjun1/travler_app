@@ -139,6 +139,18 @@ void main() {
       expect(HotspotCard.resolveText('  서울역  ', 'fallback'), '서울역');
     });
 
+    test('formatRating은 보정된 별점을 소수 첫째 자리 문자열로 만든다', () {
+      expect(HotspotCard.formatRating(null), '0.0');
+      expect(HotspotCard.formatRating(double.nan), '0.0');
+      expect(HotspotCard.formatRating(-2.0), '0.0');
+      expect(HotspotCard.formatRating(-0.0), '0.0');
+      expect(HotspotCard.formatRating(3.26), '3.3');
+      expect(HotspotCard.formatRating(4.5), '4.5');
+      expect(HotspotCard.formatRating(double.infinity), '5.0');
+      expect(HotspotCard.formatRating(double.negativeInfinity), '0.0');
+      expect(HotspotCard.formatRating(8.0), '5.0');
+    });
+
     testWidgets('범위를 벗어난 별점은 보정된 값으로 표시된다', (WidgetTester tester) async {
       await tester.pumpWidget(
         wrapHotspotCard(

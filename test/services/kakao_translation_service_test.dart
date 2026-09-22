@@ -273,5 +273,77 @@ void main() {
       expect(result.errorOrNull, isA<ValidationError>());
       expect(requestCount, 0);
     });
+
+    test('공백만 있는 대체 문구가 전달되면 원문을 유지한다', () async {
+      final client = MockClient((http.Request request) async {
+        return _jsonResponse(<String, dynamic>{'error': 'fail'}, statusCode: 500);
+      });
+
+      final Result<String> blankFallback = await _buildService(client)
+          .translateOrFallback('안녕하세요', 'en', fallback: '   ');
+      final Result<String> emptyFallback = await _buildService(client)
+          .translateOrFallback('안녕하세요', 'en', fallback: '');
+
+      expect(blankFallback.isSuccess, isTrue);
+      expect(blankFallback.getOrThrow(), '안녕하세요');
+      expect(emptyFallback.isSuccess, isTrue);
+      expect(emptyFallback.getOrThrow(), '안녕하세요');
+    });
+  });
+
+  group('KakaoTranslateService 입력 경계 검증', () {
+    test('최대 길이를 초과한 텍스트는 요청 없이 ValidationError를 반환한다', () async {
+      int requestCount = 0;
+      final client = MockClient((http.Request request) async {
+        requestCount++;
+        return _jsonResponse(<String, dynamic>{});
+      });
+      final String tooLong =
+          List<String>.filled(KakaoTranslateService.maxTextLength + 1, 'a').join();
+
+      final Result<String> result =
+          await _buildService(client).translate(tooLong, 'en');
+
+      expect(result.isFailure, isTrue);
+      expect(result.errorOrNull, isA<ValidationError>());
+      expect(result.errorOrNull!.code, 'validation_error');
+      expect(requestCount, 0);
+    });
+
+    test('허용되지 않는 목표 언어 코드 형식은 요청 없이 ValidationError를 반환한다', () async {
+      int requestCount = 0;
+      final client = MockClient((http.Request request) async {
+        requestCount++;
+        return _jsonResponse(<String, dynamic>{});
+      });
+      final service = _buildService(client);
+
+      for (final String invalidLanguage in <String>['e', 'english!', 'en_US', '12']) {
+        final Result<String> result =
+            await service.translate('안녕하세요', invalidLanguage);
+        expect(result.isFailure, isTrue, reason: invalidLanguage);
+        expect(result.errorOrNull, isA<ValidationError>(), reason: invalidLanguage);
+      }
+      expect(requestCount, 0);
+    });
+
+    test('텍스트와 목표 언어 코드의 앞뒤 공백을 제거해 요청한다', () async {
+      late http.Request captured;
+      final client = MockClient((http.Request request) async {
+        captured = request;
+        return _jsonResponse(<String, dynamic>{
+          'translated_text': <dynamic>[
+            <dynamic>['Hello'],
+          ],
+        });
+      });
+
+      final Result<String> result =
+          await _buildService(client).translate('  안녕하세요  ', ' en ');
+
+      expect(result.isSuccess, isTrue);
+      expect(captured.bodyFields['query'], '안녕하세요');
+      expect(captured.bodyFields['target_lang'], 'en');
+    });
   });
 }
