@@ -220,6 +220,45 @@ flutter test test/utils            # 유틸리티 테스트만 실행
 `FakeUserRepository`(`test/helpers/fake_user_repository.dart`)를 주입한 위젯 테스트로
 입력 검증 오류, 로딩/실패/빈 상태, 재시도, 중복 제출 방지, 화면 전환 흐름을 검증합니다.
 
+## 지도 · Hotspot · 번역 견고성
+
+- 위치 조회는 `lib/services/location_service.dart`의 `LocationService`로 분리되어 있습니다.
+  - 위치 서비스 비활성화(`serviceDisabled`), 권한 거부(`permissionDenied`),
+    영구 거부(`permissionDeniedForever`), 권한 상태 확인 불가/조회 실패(`unavailable`)를
+    모두 예외 없이 `LocationResolution`으로 반환합니다.
+  - 조회된 위도/경도가 `NaN`/무한대/허용 범위를 벗어나면 서울 시청 좌표
+    (`LocationService.defaultFallbackPosition`)로 대체하고 `permissionGranted=false`로 표시합니다.
+  - `MapScreen`은 결과 상태에 따라 `locationServiceDisabled` 등 안내 스낵바를 다음 프레임에
+    표시하고, 지도에는 항상 유효한 좌표만 전달합니다.
+- `MapScreen`(`lib/screens/mapScreen.dart`)의 비동기 콜백은 페이지 파괴 후 실행되지 않도록 보호합니다.
+  - `_fetchData`, `_fetchCurrentUserNickname`, `_toggleFavorite`, 리뷰/장소 추가, 상세 바텀시트,
+    카테고리 필터 시트는 `mounted`/`context.mounted` 확인 후에만 `setState`/`Navigator`/스낵바를 호출합니다.
+  - 지도 컨트롤러 대기는 최대 `MapScreen.mapReadyTimeout`(10초)까지만 하고, 페이지가 사라지면 즉시 중단합니다.
+  - Firestore 목록 필드(`favorites`, `reports` 등)는 리스트가 아니거나 비문자열 항목이 섞여도
+    빈 목록으로 안전하게 읽고, 손상된 장소 문서/유효하지 않은 좌표의 장소는 건너뜁니다.
+  - 마커 아이콘이 아직 준비되지 않았으면 기본 마커로 대체하며, 찜/리뷰/장소 저장 실패는
+    `ErrorMapper`로 변환해 사용자 메시지로 안내합니다.
+- `HotspotCard`(`lib/hotspotCard.dart`)는 `normalizeRating`/`formatRating`으로 별점을
+  `0.0~5.0`으로 보정하고, 빈 제목/설명/리뷰는 로컬라이제이션 또는 상수 대체 문구로 표시합니다.
+- `KakaoTranslateService`(`lib/services/kakao_translation_service.dart`)는
+  - 번역할 텍스트/목표 언어 코드를 trim한 뒤 전송하고, 빈 값·공백 포함·형식 오류
+    (예: `en_US`, `english!`)·최대 길이(`5,000`자) 초과를 `ValidationError`로 거부합니다.
+  - 네트워크/HTTP/파싱 실패 시 `translateOrFallback`이 원문 또는 지정한 대체 문구를
+    성공 값으로 반환하며, 대체 문구가 공백뿐이면 원문을 사용합니다.
+  - 주입된 클라이언트가 없을 때는 요청 단위 임시 클라이언트를 생성하고 `finally`에서 닫습니다.
+
+### 알려진 제한 사항
+
+- 위치 권한/위치 서비스가 거부·비활성 상태이면 지도는 서울 시청 좌표에서 시작하며,
+  사용자가 설정에서 권한을 바꾸기 전까지 자동으로 다시 요청하지 않습니다(재진입 시 재확인).
+- `MapScreen` 위젯은 Firebase/Google Maps 플랫폼 채널에 의존하므로 위젯 렌더링 테스트 대신
+  `test/screens/map_screen_test.dart`에서 위치 조회·장소 필터 등 순수 로직을 검증합니다.
+- Kakao 번역 API는 한 번에 최대 5,000자까지만 요청하며, 목표 언어는 `^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`
+  형식만 허용합니다. 번역 실패 시 원문이 표시됩니다.
+- Kakao REST API 키 기본값은 로컬 개발/데모용입니다. 운영 배포에서는
+  `--dart-define=KAKAO_REST_API_KEY=...`로 반드시 주입해야 합니다.
+- Firestore 동기화는 장소별 `get` 후 배치 쓰기 방식이라 장소 수가 많으면 초기 동기화가 느릴 수 있습니다.
+
 ## 변경 이력
 
 자세한 변경 사항은 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.

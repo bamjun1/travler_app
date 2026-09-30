@@ -40,8 +40,29 @@
   - i18n 키 `nicknameLengthWarning`, `retryButton` 추가(ko/en)
 - README에 프로젝트 구조, 계층 규칙, 오류 처리 모델(오류 코드 포함), 서비스 API 계약/타임아웃/번역 대체 전략, 앱 시작 흐름, 정적 분석 규칙 문서화
 - CHANGELOG 파일 도입
+- 지도/위치 조회 견고성 및 테스트
+  - `lib/services/location_service.dart`: `LocationService`/`LocationResolution`/`LocationCoordinates` 추가
+    - 위치 서비스 비활성, 권한 거부/영구 거부, 권한 상태 판단 불가, 조회 예외 처리와 대체 좌표 폴백
+    - `NaN`/무한대/범위 초과 좌표 검증 및 기본 좌표(서울 시청) 사용
+  - `test/screens/map_screen_test.dart`: 위치 권한/좌표 오류 폴백, `MapScreen.displayablePlaces`/`findPlaceById` 단위 테스트
+  - `lib/models/place.dart`: `Place.isValidCoordinate`/`isValidLocation`/`hasValidLocation`, `Place.averageRating` 추가 및 테스트 보강
+  - `lib/hotspotCard.dart`: `formatRating` 추가 및 `-0.0`/무한대 별점 보정, `test/widgets/hotspot_card_test.dart` 테스트 보강
+  - `lib/services/kakao_translation_service.dart`: 최대 길이(5,000자)·목표 언어 코드 형식 검증, 공백 대체 문구 처리 및 테스트 보강
+  - `README.md`: 지도/Hotspot/번역 견고성 규칙과 알려진 제한 사항 문서화
 
 ### Changed
+
+- `lib/screens/mapScreen.dart` 지도 화면 콜백/오류 처리 보강
+  - 위치 조회를 `LocationService`에 위임하고 권한/서비스/좌표 오류 안내 스낵바 추가
+  - 페이지 파괴 후 `setState`/`Navigator`/스낵바 호출 방지를 위해 `mounted`/`context.mounted` 검사 및 `_safeSetState` 도입
+  - 지도 컨트롤러 대기 상한(`mapReadyTimeout`)과 중단 조건 추가, `dispose`에서 컨트롤러 정리
+  - Firestore 목록 필드 방어적 파싱, 손상 문서/무효 좌표 장소 제외, 마커 아이콘 null 폴백
+  - 찜/리뷰/장소 추가 실패를 `ErrorMapper` 기반 메시지로 안내하고 빈 리뷰/장소 이름 입력 차단
+- `lib/services/kakao_api_service.dart`
+  - 장소 좌표 검증을 `Place.isValidCoordinate`로 통합
+  - 주입 클라이언트가 없을 때 임시 `http.Client`를 생성하고 `finally`에서 종료
+- `lib/services/kakao_translation_service.dart`
+  - 번역 텍스트/목표 언어 trim 후 전송, 임시 `http.Client` 생성 시 `finally`에서 종료
 
 - `lib/screens/loginScreen.dart`
   - 입력 검증을 `Validators`로 분리하고 로그인/회원가입/모드 전환 흐름을 정리
