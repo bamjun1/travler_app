@@ -43,3 +43,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Test/coverage output
+coverage/
+lcov.info
+
+# gen-l10n generated report (untranslated messages)
+untranslated_messages.txt
+
+# Local tooling
+.fvm/
