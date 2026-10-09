@@ -37,8 +37,6 @@ class _LoginScreenState extends State<LoginScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
-  late final UserRepository _repository;
-
   String? _errorMessage; // 에러 메시지
   bool _isLoginMode = true; // 로그인(true) 또는 회원가입(false) 모드
   bool _isSubmitting = false; // 중복 제출 방지 플래그
