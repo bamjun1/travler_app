@@ -41,12 +41,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoginMode = true; // 로그인(true) 또는 회원가입(false) 모드
   bool _isSubmitting = false; // 중복 제출 방지 플래그
 
-  @override
-  void initState() {
-    super.initState();
-    _repository =
-        widget.repository ?? FirestoreUserRepository(FirebaseFirestore.instance);
-  }
+  /// 테스트에서 주입하지 않으면 Firestore 구현을 사용하되, 화면 생성 시점이 아닌
+  /// 실제 조회/저장 시점에 생성해 초기 빌드가 Firebase 초기화에 의존하지 않게 한다.
+  UserRepository get _repository =>
+      widget.repository ?? FirestoreUserRepository(FirebaseFirestore.instance);
 
   @override
   void dispose() {
