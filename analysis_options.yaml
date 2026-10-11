@@ -20,6 +20,8 @@ analyzer:
     # 필수 인자 누락/반환 누락은 경고가 아닌 오류로 취급한다.
     missing_required_param: error
     missing_return: error
+    # 디버그 출력 대신 AppLogger를 사용한다.
+    avoid_print: error
     # TODO 주석은 오류가 아니지만, 정리 대상임을 인지하기 위해 경고로 유지한다.
     todo: warning
 
