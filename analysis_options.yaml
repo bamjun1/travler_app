@@ -26,9 +26,8 @@ analyzer:
     todo: warning
 
   language:
-    # 아래 strict 옵션들은 후속 마일스톤에서 단계적으로 활성화한다.
-    # - strict-casts: 기존 서비스 계층의 dynamic JSON 접근 정리 후 활성화
-    # - strict-raw-types: 모델 계층 정리 후 활성화
+    # strict 옵션들은 `dynamic` 기반 JSON 접근을 정리한 뒤 별도 작업으로 검토한다.
+    # 현재는 기존 모델/서비스 계층과의 호환성을 위해 비활성화 상태를 유지한다.
     strict-casts: false
     strict-inference: false
     strict-raw-types: false
