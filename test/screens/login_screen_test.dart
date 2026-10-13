@@ -44,6 +44,24 @@ Future<void> enterCredentials(
 }
 
 void main() {
+  group('LoginScreen 기본 구성', () {
+    testWidgets('저장소를 주입하지 않아도 초기 빌드에서 Firebase에 접근하지 않는다',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LoginScreen(onLogin: (_) {}),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byKey(const Key('login_id_field')), findsOneWidget);
+      expect(find.byKey(const Key('login_submit_button')), findsOneWidget);
+    });
+  });
+
   group('LoginScreen 로그인', () {
     testWidgets('빈 입력이면 검증 메시지를 표시하고 저장소를 호출하지 않는다',
         (WidgetTester tester) async {
