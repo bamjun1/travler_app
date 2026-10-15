@@ -49,6 +49,21 @@
   - `lib/hotspotCard.dart`: `formatRating` 추가 및 `-0.0`/무한대 별점 보정, `test/widgets/hotspot_card_test.dart` 테스트 보강
   - `lib/services/kakao_translation_service.dart`: 최대 길이(5,000자)·목표 언어 코드 형식 검증, 공백 대체 문구 처리 및 테스트 보강
   - `README.md`: 지도/Hotspot/번역 견고성 규칙과 알려진 제한 사항 문서화
+- 도메인 모델/유틸리티 방어 로직 및 테스트 보강
+  - `lib/models/document_parsing.dart`: Firestore 문서 값 방어적 추출 헬퍼(`DocumentParsing`)
+  - `lib/models/board_post.dart`: `BoardPost` 방어적 문서 변환/`tryParse`, `test/models/board_post_test.dart`
+  - `lib/models/notification_item.dart`: `NotificationItem`/`NotificationType` 정규화와 중복 제거 키, `test/models/notification_item_test.dart`
+  - `lib/utils/notification_feed.dart`: `NotificationFeed` 병합·중복 제거·페이지 크기 보정/슬라이스, `test/utils/notification_feed_test.dart`
+  - `lib/utils/app_localizations_extension.dart`: `context.l10n`/`context.l10nOr`와 카테고리 번역 키 대체, `test/utils/app_localizations_extension_test.dart`
+  - `lib/widgets/async_state_view.dart`: `AsyncStateView` 공용 상태 분기 위젯, `test/widgets/async_state_view_test.dart`
+- 앱 시작/회귀 테스트 보강 `(2026-12-18, 마일스톤 8)`
+  - `test/main_app_test.dart`: 세션 없음 → 로그인 화면 전환, `setLocale` 로케일 저장, 동일 로케일 재저장 방지, 시작 오류 화면 유지 검증
+  - `test/screens/login_screen_test.dart`: 저장소 미주입 시 초기 빌드에서 Firebase에 접근하지 않는 회귀 테스트 추가
+  - `test/widget_test.dart`: 시작 오류 화면/세션 로딩 화면 검증
+- 문서/저장소 정리 `(2026-12-18, 마일스톤 8)`
+  - `README.md`: 환경 준비, 실행/테스트 명령, 테스트 디렉터리별 검증 범위, 문제 해결(FAQ), 품질 점검 체크리스트 추가
+  - `CHANGELOG.md`: 누락된 모델/유틸리티/위젯 변경 사항과 마일스톤 8 변경 사항 정리
+  - `.gitignore`: `coverage/`, `lcov.info`, `untranslated_messages.txt`, `.fvm/` 추가
 
 ### Changed
 
