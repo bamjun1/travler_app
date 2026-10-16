@@ -78,7 +78,6 @@
   - 주입 클라이언트가 없을 때 임시 `http.Client`를 생성하고 `finally`에서 종료
 - `lib/services/kakao_translation_service.dart`
   - 번역 텍스트/목표 언어 trim 후 전송, 임시 `http.Client` 생성 시 `finally`에서 종료
-
 - `lib/screens/loginScreen.dart`
   - 입력 검증을 `Validators`로 분리하고 로그인/회원가입/모드 전환 흐름을 정리
   - `UserRepository` 주입 지원(미지정 시 Firestore 구현), `homeBuilder`로 이동 대상 화면 주입 가능
