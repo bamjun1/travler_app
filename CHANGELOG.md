@@ -117,6 +117,8 @@
 - `analysis_options.yaml` lint 강화
   - 오류 처리/비동기 안전성/일반 실수 방지 규칙 추가
   - `missing_required_param`, `missing_return`을 오류로 승격, 생성 코드/`lib/l10n` 분석 제외
+- `analysis_options.yaml` `avoid_print`를 오류로 승격하고 strict 옵션 비활성화 사유 주석 정리 `(2026-12-18, 마일스톤 8)`
+- `lib/screens/loginScreen.dart` 기본 `FirestoreUserRepository`를 `initState`가 아닌 실제 조회/저장 시점에 지연 생성해 초기 빌드가 Firebase 초기화에 의존하지 않도록 변경 `(2026-12-18, 마일스톤 8)`
 
 ### Fixed
 
