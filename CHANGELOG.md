@@ -131,6 +131,10 @@
 - 마이페이지에서 사용자 문서가 없거나 실시간 스트림이 실패하면 오류 표시 없이 무시되던 문제
 - 로그인/마이페이지 화면 종료 시 `TextEditingController`가 해제되지 않던 문제
 
+### Removed
+
+- 추적 중이던 `gen-l10n` 생성 리포트 `untranslated_messages.txt` 삭제 및 `.gitignore` 등록 `(2026-12-18, 마일스톤 8)`
+
 ## [1.0.0] - 2025-08-11
 
 ### Added
