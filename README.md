@@ -12,7 +12,7 @@ API 연동을 제공합니다.
 
 ## 시작하기
 
-### 요구 사항
+### 환경 준비
 
 - Flutter SDK (Dart `^3.7.2`)
 - Android Studio / Xcode (플랫폼 빌드용)
