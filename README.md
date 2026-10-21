@@ -14,8 +14,25 @@ API 연동을 제공합니다.
 
 ### 환경 준비
 
-- Flutter SDK (Dart `^3.7.2`)
-- Android Studio / Xcode (플랫폼 빌드용)
+| 도구 | 버전/용도 |
+| --- | --- |
+| Flutter SDK | stable 채널, Dart `^3.7.2` (`flutter --version`) |
+| Android Studio / Android SDK | Android 빌드·에뮬레이터 (JDK 17 권장) |
+| Xcode + CocoaPods | iOS/macOS 빌드 (macOS 환경) |
+
+```bash
+flutter --version          # SDK 및 Dart 버전 확인
+flutter doctor -v          # 플랫폼 도구/라이선스/에뮬레이터 상태 점검
+flutter pub get            # 의존성 설치 (generate: true로 l10n 코드도 생성)
+flutter gen-l10n           # (선택) ARB 변경 후 번역 코드 수동 재생성
+```
+
+- `flutter doctor`에서 Android toolchain / Xcode 항목의 오류를 먼저 해결한 뒤 실행하세요.
+- Android는 `android/app/google-services.json`이 포함되어 있어 바로 Firebase를 초기화할 수 있습니다.
+- iOS를 빌드하려면 Firebase 콘솔/FlutterFire CLI로 발급받은 `ios/Runner/GoogleService-Info.plist`를
+  로컬에 추가해야 합니다(저장소에 커밋하지 않음). 파일이 없으면 앱 시작 시 오류 화면이 표시됩니다.
+- 다국어 코드는 `lib/l10n/*.arb`에서 생성되며 `.dart_tool/flutter_gen`에 만들어집니다(커밋 대상 아님).
+  생성 파일이 없으면 `flutter pub get` 또는 `flutter gen-l10n`을 실행하세요.
 
 ### 실행
 
