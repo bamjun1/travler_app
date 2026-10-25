@@ -40,7 +40,7 @@ flutter gen-l10n           # (선택) ARB 변경 후 번역 코드 수동 재생
 flutter pub get          # 의존성 설치 (l10n 코드 생성 포함)
 flutter analyze          # 정적 분석
 flutter test             # 단위/위젯 테스트
-flutter run              # 앱 실행
+flutter run              # 연결된 기기/에뮬레이터에서 앱 실행
 ```
 
 #### API 키 설정
