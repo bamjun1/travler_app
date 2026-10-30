@@ -78,7 +78,8 @@ lib/
   models/                # 도메인 모델
   screens/               # 화면 위젯
   services/              # API/외부 연동 서비스 + UserRepository (모든 공개 메서드는 Result 반환)
-  utils/                 # 확장(extension) 유틸리티, 순수 입력 검증(validators.dart)
+  utils/                 # 확장(extension) 유틸리티, 순수 입력 검증(validators.dart), 알림 병합(notification_feed.dart)
+  widgets/               # 공용 위젯(AsyncStateView)
   main.dart              # 부트스트랩 + 루트 위젯
 test/                    # 단위/위젯 테스트
   helpers/               # FakeUserRepository 등 테스트 대역
