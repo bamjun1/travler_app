@@ -82,6 +82,12 @@ lib/
   widgets/               # 공용 위젯(AsyncStateView)
   main.dart              # 부트스트랩 + 루트 위젯
 test/                    # 단위/위젯 테스트
+  core/                  # AppError/ErrorMapper, Result, AsyncState
+  models/                # Place/Review, BoardPost, NotificationItem, UserProfile, DocumentParsing
+  services/              # 재난문자/카카오맵/번역 API 서비스
+  screens/               # 로그인/마이페이지/지도(위치·필터) 테스트
+  utils/                 # Validators, NotificationFeed, l10n 확장
+  widgets/               # AsyncStateView, HotspotCard 위젯 테스트
   helpers/               # FakeUserRepository 등 테스트 대역
   screens/               # 로그인/마이페이지 위젯 테스트
 ```
