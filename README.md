@@ -89,7 +89,8 @@ test/                    # 단위/위젯 테스트
   utils/                 # Validators, NotificationFeed, l10n 확장
   widgets/               # AsyncStateView, HotspotCard 위젯 테스트
   helpers/               # FakeUserRepository 등 테스트 대역
-  screens/               # 로그인/마이페이지 위젯 테스트
+  widget_test.dart       # MyApp 시작 오류/로딩 화면 테스트
+  main_app_test.dart     # MyApp 세션/로케일 저장 회귀 테스트
 ```
 
 ### 계층 규칙
