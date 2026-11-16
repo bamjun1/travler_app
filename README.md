@@ -218,6 +218,7 @@ test/                    # 단위/위젯 테스트
 - 비동기 안전성: `unawaited_futures`, `await_only_futures`, `cancel_subscriptions`, `close_sinks`
 - 오류 처리: `empty_catches`, `avoid_empty_else`, `only_throw_errors`, `throw_in_finally`
 - 일반 실수 방지: `always_declare_return_types`, `unnecessary_statements` 등
+- `avoid_print`는 **오류**로 처리(디버그 출력 대신 `AppLogger` 사용)
 - `missing_required_param` / `missing_return`은 경고가 아닌 **오류**로 처리
 
 `strict-casts`/`strict-inference`/`strict-raw-types`는 `dynamic` 기반 JSON 접근을
