@@ -222,7 +222,7 @@ test/                    # 단위/위젯 테스트
 - `missing_required_param` / `missing_return`은 경고가 아닌 **오류**로 처리
 
 `strict-casts`/`strict-inference`/`strict-raw-types`는 `dynamic` 기반 JSON 접근을
-정리한 뒤 후속 마일스톤에서 활성화합니다.
+정리한 뒤 별도 작업에서 검토하며, 현재는 비활성화 상태입니다.
 
 ## 테스트
 
