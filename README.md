@@ -228,6 +228,7 @@ test/                    # 단위/위젯 테스트
 
 ```bash
 flutter test                       # 전체 테스트
+flutter test --coverage            # 전체 테스트 + coverage/lcov.info 생성 (gitignore 대상)
 flutter test test/core             # core 계층 테스트만 실행
 flutter test test/models           # 모델 테스트만 실행
 flutter test test/services         # 서비스 계층 테스트만 실행
