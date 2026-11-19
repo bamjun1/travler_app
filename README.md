@@ -232,7 +232,7 @@ flutter test --coverage            # 전체 테스트 + coverage/lcov.info 생�
 flutter test test/core             # core 계층 테스트만 실행
 flutter test test/models           # 모델 테스트만 실행
 flutter test test/services         # 서비스 계층 테스트만 실행
-flutter test test/screens          # 화면 위젯 테스트만 실행
+flutter test test/screens          # 화면 로직/위젯 테스트만 실행
 flutter test test/utils            # 유틸리티 테스트만 실행
 ```
 
