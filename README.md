@@ -234,6 +234,8 @@ flutter test test/models           # 모델 테스트만 실행
 flutter test test/services         # 서비스 계층 테스트만 실행
 flutter test test/screens          # 화면 로직/위젯 테스트만 실행
 flutter test test/utils            # 유틸리티 테스트만 실행
+flutter test test/widgets          # 공용 위젯 테스트만 실행
+flutter test test/widget_test.dart test/main_app_test.dart   # 앱 부트스트랩/세션/로케일 테스트
 ```
 
 `test/core`에는 오류 모델/매퍼, `Result`, `AsyncState`의 경계 조건 테스트가 있습니다.
