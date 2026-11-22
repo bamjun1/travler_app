@@ -238,6 +238,27 @@ flutter test test/widgets          # 공용 위젯 테스트만 실행
 flutter test test/widget_test.dart test/main_app_test.dart   # 앱 부트스트랩/세션/로케일 테스트
 ```
 
+| 위치 | 검증 대상 |
+| --- | --- |
+| `test/core/` | `AppError`/`ErrorMapper`, `Result`(`guard`/`Map`/`fold`), `AsyncState` 경계 조건 |
+| `test/models/` | `Place`/`Review`, `board_post`, `notification_item`, `user_profile`, `DocumentParsing`의 방어적 파싱·직렬화 |
+| `test/services/` | 재난문자/카카오맵/번역 API의 성공 변환, HTTP 4xx/5xx, 빈 응답, 잘못된 JSON, 타임아웃, API 키 누락, 번역 대체 전략 |
+| `test/screens/` | 로그인/회원가입·마이페이지 위젯 흐름, 위치 권한/좌표 폴백 및 `MapScreen` 장소 필터 |
+| `test/utils/` | 입력 검증 규칙(trim/경계 길이), 알림 병합·페이지 계산, l10n 확장 대체 문구 |
+| `test/widgets/` | `AsyncStateView` 상태 분기, `HotspotCard` 별점 보정/대체 문구 |
+| `test/widget_test.dart`, `test/main_app_test.dart` | `MyApp` 시작 오류 화면, 로딩, 저장된 세션 유무, 로케일 저장/재기록 방지 |
+
+테스트 작성 원칙:
+
+- 네트워크/저장소/인증 의존성은 생성자로 주입합니다(`http.Client`, `UserRepository`,
+  `SharedPreferences.setMockInitialValues`, `LocationService` 콜백).
+- 위젯 테스트에서는 `FakeUserRepository`(`test/helpers/fake_user_repository.dart`)를 사용하고
+  `LoginScreen`/`MyPageScreen`에 주입합니다. 기본 저장소는 제출 시점에만 생성되므로
+  저장소를 주입하지 않은 화면도 초기 빌드에서 Firebase에 접근하지 않습니다.
+- `MapScreen`/`HomeScreen`처럼 Firebase·Google Maps 플랫폼 채널에 의존하는 화면은
+  위젯 렌더링 대신 순수 로직(`displayablePlaces`, `findPlaceById`, `LocationService`)을 검증합니다.
+- 회귀 버그를 수정할 때는 실패를 재현하는 테스트를 먼저 추가하고 수정 후 전체 `flutter test`로 확인합니다.
+
 `test/core`에는 오류 모델/매퍼, `Result`, `AsyncState`의 경계 조건 테스트가 있습니다.
 `test/models/place_test.dart`에는 `Place`/`Review`의 정상 입력, 필수 필드 누락, 좌표 범위 초과,
 타입 오류, 방어적 정규화, JSON 왕복 직렬화 테스트가 있습니다.
