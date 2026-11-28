@@ -309,6 +309,83 @@ flutter test test/widget_test.dart test/main_app_test.dart   # 앱 부트스트�
   `--dart-define=KAKAO_REST_API_KEY=...`로 반드시 주입해야 합니다.
 - Firestore 동기화는 장소별 `get` 후 배치 쓰기 방식이라 장소 수가 많으면 초기 동기화가 느릴 수 있습니다.
 
+## 문제 해결 (FAQ)
+
+### `flutter` 명령을 찾을 수 없습니다
+
+- Flutter SDK의 `bin` 디렉터리를 `PATH`에 추가한 뒤 터미널을 새로 여세요.
+- `flutter --version`과 `flutter doctor -v`로 설치 상태를 확인합니다.
+
+### `package:flutter_gen/gen_l10n/app_localizations.dart`를 찾을 수 없습니다
+
+- 저장소 루트에서 `flutter pub get`을 실행하면 `generate: true` 설정에 따라 `lib/l10n/*.arb`에서
+  번역 코드가 생성됩니다. 필요하면 `flutter gen-l10n`을 직접 실행하세요.
+- ARB 키를 추가/수정했다면 `app_en.arb`와 `app_ko.arb`를 같은 키 집합·순서로 유지합니다.
+- `.dart_tool/flutter_gen`은 커밋 대상이 아니므로 `flutter clean` 후에는 다시 `flutter pub get`을 실행해야 합니다.
+
+### 앱 시작 시 "앱을 시작할 수 없습니다" 오류 화면이 표시됩니다
+
+- Firebase 초기화 실패입니다. Android는 `android/app/google-services.json`, iOS는
+  `ios/Runner/GoogleService-Info.plist`가 올바른 Firebase 프로젝트인지 확인하세요.
+- 설정 파일을 교체한 뒤 `flutter clean && flutter pub get` 후 다시 실행합니다.
+- 오류 화면의 재시도 버튼은 Firebase 초기화와 세션 읽기를 다시 시도합니다.
+
+### API 호출이 `validation_error` 또는 401/403으로 실패합니다
+
+- `KAKAO_REST_API_KEY`, `DISASTER_API_KEY`가 `--dart-define`으로 주입되었는지 확인하세요.
+- `DISASTER_API_KEY`는 URL 인코딩된 값과 원본 값 모두 전달할 수 있으며, 서비스가 쿼리 구성 전에 정규화합니다.
+- 공공데이터포털에서 재난문자 서비스 활용신청이 승인되었는지 확인합니다.
+- 요청 로그에는 엔드포인트와 상태 코드만 남으므로 키 값 자체는 로그에서 확인할 수 없습니다.
+
+### 지도가 현재 위치가 아닌 서울 시청에서 시작합니다
+
+- 위치 서비스가 꺼져 있거나 권한이 거부/영구 거부된 경우의 정상 폴백 동작입니다.
+- 기기 설정에서 위치 서비스와 앱 위치 권한을 허용한 뒤 지도 화면에 다시 진입하세요.
+
+### `flutter test`에서 `MissingPluginException` 또는 Firebase 오류가 발생합니다
+
+- 단위/위젯 테스트에서는 플랫폼 채널(`google_maps_flutter`, `geolocator`, Firebase 플러그인)을
+  사용할 수 없습니다. `http.Client`, `UserRepository`, 위치 조회 콜백을 테스트 대역으로 주입하세요.
+- `SharedPreferences`를 쓰는 테스트는 `TestWidgetsFlutterBinding.ensureInitialized()` 후
+  `SharedPreferences.setMockInitialValues(...)`로 초기화합니다.
+
+### `flutter analyze`에서 `strict-casts` 관련 경고가 보이지 않습니다
+
+- `analysis_options.yaml`에서 `strict-casts`/`strict-inference`/`strict-raw-types`는
+  현재 명시적으로 비활성화되어 있습니다. `avoid_print`, `unawaited_futures`, `empty_catches`,
+  `missing_required_param`, `missing_return` 등은 활성화되어 있습니다.
+
+### `untranslated_messages.txt`가 보이거나 번역 키 누락이 감지됩니다
+
+- `flutter gen-l10n`이 생성하는 리포트 파일이며 `.gitignore`에 등록되어 있습니다(커밋하지 않음).
+- 파일 내용이 `{}`가 아니면 `app_en.arb`/`app_ko.arb`의 키 누락을 의미하므로 두 파일을 맞춘 뒤 다시 생성하세요.
+
+### 빌드나 테스트가 이전 상태를 물고 있습니다
+
+```bash
+flutter clean
+flutter pub get
+flutter analyze
+flutter test
+```
+
+## 품질 점검 체크리스트
+
+릴리스/PR 전에 아래 명령을 순서대로 실행합니다.
+
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter test --coverage   # 선택: coverage/lcov.info 생성 (gitignore 대상)
+git status --short        # 생성 산출물/로컬 설정 파일이 섞이지 않았는지 확인
+```
+
+- `flutter analyze`: 오류/경고 0건 유지 (`avoid_print`, `unawaited_futures`, `empty_catches` 등 강제)
+- `flutter test`: 전체 테스트 통과, 실패 시 재현 테스트를 먼저 추가
+- `lib/l10n/app_en.arb`와 `lib/l10n/app_ko.arb` 키 집합/순서 일치 확인
+- `untranslated_messages.txt`는 생성 산출물이므로 커밋하지 않음
+
 ## 변경 이력
 
 자세한 변경 사항은 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.
